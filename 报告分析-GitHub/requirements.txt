@@ -1,0 +1,14 @@
+# 行业指数分析项目依赖
+# 安装: pip install -r requirements.txt
+
+# HTML / Markdown 报告图表（analysis.py、report_to_pdf.py）
+plotly>=5.0
+
+# PDF 报告生成（report_to_pdf.py）
+fpdf2>=2.7
+
+# ---- Agent 分析（run_agent_analysis.py）----
+langchain>=0.3
+langchain-openai>=0.2
+python-dotenv>=1.0
+pandas>=2.0
