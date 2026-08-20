@@ -1,0 +1,1674 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>行业指数走势分析报告</title>
+<script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: #0f0f1a;
+    color: #e0e0e0;
+    line-height: 1.8;
+    padding: 0;
+  }
+
+  .container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 20px;
+  }
+
+  /* Header */
+  .report-header {
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    padding: 60px 40px;
+    border-radius: 16px;
+    margin-bottom: 40px;
+    position: relative;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.05);
+  }
+
+  .report-header::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(circle at 30% 50%, rgba(79, 172, 254, 0.08) 0%, transparent 50%),
+                radial-gradient(circle at 70% 50%, rgba(0, 242, 195, 0.06) 0%, transparent 50%);
+    pointer-events: none;
+  }
+
+  .report-header h1 {
+    font-size: 2.4em;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 10px;
+    position: relative;
+  }
+
+  .report-header .subtitle {
+    font-size: 1.1em;
+    color: rgba(255,255,255,0.6);
+    font-weight: 300;
+    position: relative;
+  }
+
+  .report-header .meta {
+    margin-top: 20px;
+    display: flex;
+    gap: 30px;
+    flex-wrap: wrap;
+    position: relative;
+  }
+
+  .report-header .meta-item {
+    background: rgba(255,255,255,0.06);
+    padding: 12px 20px;
+    border-radius: 8px;
+    font-size: 0.9em;
+  }
+
+  .report-header .meta-item .label {
+    color: rgba(255,255,255,0.4);
+    font-size: 0.8em;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .report-header .meta-item .value {
+    color: #4fc3f7;
+    font-weight: 500;
+    font-size: 1.2em;
+  }
+
+  /* Section */
+  .section {
+    background: #1a1a2e;
+    border-radius: 12px;
+    padding: 30px;
+    margin-bottom: 30px;
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .section h2 {
+    font-size: 1.6em;
+    font-weight: 600;
+    color: #fff;
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid rgba(79, 172, 254, 0.3);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .section h2 .badge {
+    background: #4fc3f7;
+    color: #0f0f1a;
+    font-size: 0.5em;
+    padding: 2px 10px;
+    border-radius: 12px;
+    font-weight: 500;
+  }
+
+  .section h3 {
+    font-size: 1.2em;
+    font-weight: 500;
+    color: #4fc3f7;
+    margin: 20px 0 12px 0;
+  }
+
+  /* Charts */
+  .chart-container {
+    width: 100%;
+    margin: 20px 0;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  /* Tables */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 15px 0;
+    font-size: 0.9em;
+  }
+
+  th {
+    background: rgba(79, 172, 254, 0.15);
+    color: #4fc3f7;
+    padding: 10px 14px;
+    text-align: left;
+    font-weight: 500;
+    border-bottom: 2px solid rgba(79, 172, 254, 0.2);
+  }
+
+  td {
+    padding: 8px 14px;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+
+  tr:hover td {
+    background: rgba(255,255,255,0.03);
+  }
+
+  .up { color: #ff4d4d !important; }
+  .down { color: #00e676 !important; }
+  .flat { color: #ffd54f !important; }
+
+  /* Stats cards */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin: 20px 0;
+  }
+
+  .stat-card {
+    background: rgba(255,255,255,0.04);
+    padding: 20px;
+    border-radius: 10px;
+    text-align: center;
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .stat-card .value {
+    font-size: 2em;
+    font-weight: 700;
+    margin: 5px 0;
+  }
+
+  .stat-card .label {
+    font-size: 0.85em;
+    color: rgba(255,255,255,0.5);
+  }
+
+  /* Insights */
+  .insight {
+    background: rgba(79, 172, 254, 0.08);
+    border-left: 4px solid #4fc3f7;
+    padding: 16px 20px;
+    margin: 15px 0;
+    border-radius: 0 8px 8px 0;
+  }
+
+  .insight.warning {
+    background: rgba(255, 152, 0, 0.08);
+    border-left-color: #ff9800;
+  }
+
+  .insight.danger {
+    background: rgba(244, 67, 54, 0.08);
+    border-left-color: #f44336;
+  }
+
+  .insight.success {
+    background: rgba(0, 230, 118, 0.08);
+    border-left-color: #00e676;
+  }
+
+  /* Daily analysis tabs */
+  .daily-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 20px;
+    padding: 10px;
+    background: rgba(255,255,255,0.03);
+    border-radius: 8px;
+  }
+
+  .daily-nav a {
+    display: inline-block;
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 0.85em;
+    color: rgba(255,255,255,0.6);
+    text-decoration: none;
+    transition: all 0.2s;
+  }
+
+  .daily-nav a:hover {
+    background: rgba(79, 172, 254, 0.15);
+    color: #4fc3f7;
+  }
+
+  .daily-nav a.up-day { color: #ff4d4d; }
+  .daily-nav a.down-day { color: #00e676; }
+
+  /* Heatmap legend */
+  .legend {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 10px 0;
+    font-size: 0.85em;
+    color: rgba(255,255,255,0.6);
+  }
+
+  .legend-bar {
+    height: 14px;
+    width: 200px;
+    border-radius: 3px;
+    background: linear-gradient(to right, #00e676, #ffd54f, #ff4d4d);
+  }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .container { padding: 10px; }
+    .report-header { padding: 30px 20px; }
+    .report-header h1 { font-size: 1.6em; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  .scroll-x { overflow-x: auto; }
+
+  .footer {
+    text-align: center;
+    padding: 30px;
+    color: rgba(255,255,255,0.3);
+    font-size: 0.85em;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="report-header">
+  <h1>📊 行业指数走势分析报告</h1>
+  <div class="subtitle">基于11个月历史数据的最近20个交易日深度分析</div>
+  <div class="meta">
+    <div class="meta-item">
+      <div class="label">历史数据区间</div>
+      <div class="value"> → 2026-06-26</div>
+    </div>
+    <div class="meta-item">
+      <div class="label">分析区间</div>
+      <div class="value">2026-06-29 → 2026-07-24</div>
+    </div>
+    <div class="meta-item">
+      <div class="label">行业数量</div>
+      <div class="value">90</div>
+    </div>
+    <div class="meta-item">
+      <div class="label">交易日</div>
+      <div class="value">265天</div>
+    </div>
+    <div class="meta-item">
+      <div class="label">生成时间</div>
+      <div class="value">2026-08-20 18:35</div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h2>📈 市场总览 — 20日全景</h2>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="label">20日累计涨跌</div>
+      <div class="value"><span class="down">-8.44%</span></div>
+    </div>
+    <div class="stat-card">
+      <div class="label">日均涨跌</div>
+      <div class="value"><span class="down">-0.42%</span></div>
+    </div>
+    <div class="stat-card">
+      <div class="label">涨/跌天数</div>
+      <div class="value">10 / 10</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">最大单日涨幅</div>
+      <div class="value"><span class="up">+2.26%</span></div>
+      <div class="label">2026-07-01</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">最大单日跌幅</div>
+      <div class="value"><span class="down">-4.08%</span></div>
+      <div class="label">2026-07-17</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">市场波动率(σ)</div>
+      <div class="value"><span class="flat">14.3906%</span></div>
+    </div>
+  </div>
+</div>
+
+    <div class="section">
+      <h2>📉 20日走势总览</h2>
+      <div class="chart-container">
+        <div style="height:500px; width:100%;">                            <div id="64f318b7-f8f6-42ff-9f7a-3620d561a770" class="plotly-graph-div" style="height:100%; width:100%;"></div>            <script>                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("64f318b7-f8f6-42ff-9f7a-3620d561a770")) {                    Plotly.newPlot(                        "64f318b7-f8f6-42ff-9f7a-3620d561a770",                        [{"hovertemplate":"%{x}\u003cbr\u003e涨跌: %{y:+.4f}%\u003cbr\u003e涨占比: %{text:.1f}%\u003cextra\u003e\u003c\u002fextra\u003e","marker":{"color":["#ff4d4d","#ff4d4d","#ff4d4d","#00e676","#ff4d4d","#00e676","#00e676","#00e676","#ff4d4d","#ff4d4d","#00e676","#ff4d4d","#ff4d4d","#00e676","#00e676","#00e676","#ff4d4d","#00e676","#ff4d4d","#00e676"]},"name":"日均涨跌","text":["45.55555555555556","53.333333333333336","91.11111111111111","38.88888888888889","82.22222222222221","28.888888888888886","2.2222222222222223","22.22222222222222","53.333333333333336","84.44444444444444","5.555555555555555","91.11111111111111","62.22222222222222","38.88888888888889","2.2222222222222223","21.11111111111111","57.77777777777777","27.77777777777778","93.33333333333333","0.0"],"x":["06-29","06-30","07-01","07-02","07-03","07-06","07-07","07-08","07-09","07-10","07-13","07-14","07-15","07-16","07-17","07-20","07-21","07-22","07-23","07-24"],"y":[0.06435888888888888,0.6871833333333334,2.2576333333333336,-0.5114955555555555,1.034938888888889,-0.9441988888888889,-2.6287033333333336,-1.3733677777777777,0.2951533333333333,0.9845922222222222,-3.7089966666666667,1.71891,0.4399988888888889,-0.48251777777777777,-4.077992222222222,-1.842871111111111,1.04772,-0.6107644444444444,1.9852133333333333,-2.7733322222222223],"type":"bar","xaxis":"x","yaxis":"y"},{"fill":"tozeroy","fillcolor":"rgba(79, 195, 247, 0.1)","hovertemplate":"%{x}\u003cbr\u003e累计: %{y:+.2f}%\u003cextra\u003e\u003c\u002fextra\u003e","line":{"color":"#4fc3f7","width":3},"marker":{"color":"#4fc3f7","size":8},"mode":"lines+markers","name":"累计涨跌","x":["06-29","06-30","07-01","07-02","07-03","07-06","07-07","07-08","07-09","07-10","07-13","07-14","07-15","07-16","07-17","07-20","07-21","07-22","07-23","07-24"],"y":[0.06435888888888888,0.7515422222222222,3.0091755555555557,2.4976800000000003,3.5326188888888894,2.5884200000000006,-0.040283333333333005,-1.4136511111111107,-1.1184977777777774,-0.13390555555555517,-3.842902222222222,-2.1239922222222223,-1.6839933333333335,-2.1665111111111113,-6.244503333333333,-8.087374444444444,-7.039654444444444,-7.650418888888889,-5.665205555555556,-8.438537777777778],"type":"scatter","xaxis":"x2","yaxis":"y2"}],                        {"template":{"data":{"barpolar":[{"marker":{"line":{"color":"rgb(17,17,17)","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"bar":[{"error_x":{"color":"#f2f5fa"},"error_y":{"color":"#f2f5fa"},"marker":{"line":{"color":"rgb(17,17,17)","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"carpet":[{"aaxis":{"endlinecolor":"#A2B1C6","gridcolor":"#506784","linecolor":"#506784","minorgridcolor":"#506784","startlinecolor":"#A2B1C6"},"baxis":{"endlinecolor":"#A2B1C6","gridcolor":"#506784","linecolor":"#506784","minorgridcolor":"#506784","startlinecolor":"#A2B1C6"},"type":"carpet"}],"choropleth":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"choropleth"}],"contourcarpet":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"contourcarpet"}],"contour":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"contour"}],"heatmap":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"heatmap"}],"histogram2dcontour":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"histogram2dcontour"}],"histogram2d":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"histogram2d"}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"mesh3d":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"mesh3d"}],"parcoords":[{"line":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"parcoords"}],"pie":[{"automargin":true,"type":"pie"}],"scatter3d":[{"line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatter3d"}],"scattercarpet":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattercarpet"}],"scattergeo":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattergeo"}],"scattergl":[{"marker":{"line":{"color":"#283442"}},"type":"scattergl"}],"scattermapbox":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattermapbox"}],"scattermap":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattermap"}],"scatterpolargl":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterpolargl"}],"scatterpolar":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterpolar"}],"scatter":[{"marker":{"line":{"color":"#283442"}},"type":"scatter"}],"scatterternary":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterternary"}],"surface":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"surface"}],"table":[{"cells":{"fill":{"color":"#506784"},"line":{"color":"rgb(17,17,17)"}},"header":{"fill":{"color":"#2a3f5f"},"line":{"color":"rgb(17,17,17)"}},"type":"table"}]},"layout":{"annotationdefaults":{"arrowcolor":"#f2f5fa","arrowhead":0,"arrowwidth":1},"autotypenumbers":"strict","coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]],"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]},"colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#f2f5fa"},"geo":{"bgcolor":"rgb(17,17,17)","lakecolor":"rgb(17,17,17)","landcolor":"rgb(17,17,17)","showlakes":true,"showland":true,"subunitcolor":"#506784"},"hoverlabel":{"align":"left"},"hovermode":"closest","mapbox":{"style":"dark"},"paper_bgcolor":"rgb(17,17,17)","plot_bgcolor":"rgb(17,17,17)","polar":{"angularaxis":{"gridcolor":"#506784","linecolor":"#506784","ticks":""},"bgcolor":"rgb(17,17,17)","radialaxis":{"gridcolor":"#506784","linecolor":"#506784","ticks":""}},"scene":{"xaxis":{"backgroundcolor":"rgb(17,17,17)","gridcolor":"#506784","gridwidth":2,"linecolor":"#506784","showbackground":true,"ticks":"","zerolinecolor":"#C8D4E3"},"yaxis":{"backgroundcolor":"rgb(17,17,17)","gridcolor":"#506784","gridwidth":2,"linecolor":"#506784","showbackground":true,"ticks":"","zerolinecolor":"#C8D4E3"},"zaxis":{"backgroundcolor":"rgb(17,17,17)","gridcolor":"#506784","gridwidth":2,"linecolor":"#506784","showbackground":true,"ticks":"","zerolinecolor":"#C8D4E3"}},"shapedefaults":{"line":{"color":"#f2f5fa"}},"sliderdefaults":{"bgcolor":"#C8D4E3","bordercolor":"rgb(17,17,17)","borderwidth":1,"tickwidth":0},"ternary":{"aaxis":{"gridcolor":"#506784","linecolor":"#506784","ticks":""},"baxis":{"gridcolor":"#506784","linecolor":"#506784","ticks":""},"bgcolor":"rgb(17,17,17)","caxis":{"gridcolor":"#506784","linecolor":"#506784","ticks":""}},"title":{"x":0.05},"updatemenudefaults":{"bgcolor":"#506784","borderwidth":0},"xaxis":{"automargin":true,"gridcolor":"#283442","linecolor":"#506784","ticks":"","title":{"standoff":15},"zerolinecolor":"#283442","zerolinewidth":2},"yaxis":{"automargin":true,"gridcolor":"#283442","linecolor":"#506784","ticks":"","title":{"standoff":15},"zerolinecolor":"#283442","zerolinewidth":2}}},"xaxis":{"anchor":"y","domain":[0.0,1.0],"matches":"x2","showticklabels":false,"gridcolor":"rgba(255,255,255,0.05)"},"yaxis":{"anchor":"x","domain":[0.5860000000000001,1.0],"gridcolor":"rgba(255,255,255,0.05)","title":{"text":"涨跌幅 (%)"}},"xaxis2":{"anchor":"y2","domain":[0.0,1.0],"gridcolor":"rgba(255,255,255,0.05)"},"yaxis2":{"anchor":"x2","domain":[0.0,0.5060000000000001],"gridcolor":"rgba(255,255,255,0.05)","title":{"text":"累计 (%)"}},"annotations":[{"font":{"size":16},"showarrow":false,"text":"每日平均涨跌幅 (%)","x":0.5,"xanchor":"center","xref":"paper","y":1.0,"yanchor":"bottom","yref":"paper"},{"font":{"size":16},"showarrow":false,"text":"累计涨跌幅 (%)","x":0.5,"xanchor":"center","xref":"paper","y":0.5060000000000001,"yanchor":"bottom","yref":"paper"}],"shapes":[{"line":{"color":"rgba(255,255,255,0.2)","dash":"dash"},"type":"line","x0":0,"x1":1,"xref":"x domain","y0":0,"y1":0,"yref":"y"},{"line":{"color":"rgba(255,255,255,0.2)","dash":"dash"},"type":"line","x0":0,"x1":1,"xref":"x2 domain","y0":0,"y1":0,"yref":"y2"}],"margin":{"l":40,"r":20,"t":40,"b":40},"font":{"family":"Noto Sans SC","size":12},"paper_bgcolor":"rgba(0,0,0,0)","plot_bgcolor":"rgba(0,0,0,0)","height":500,"showlegend":false,"hovermode":"x unified"},                        {"responsive": true}                    )                };            </script>        </div>
+      </div>
+    </div>
+    
+    <div class="section">
+      <h2>🏭 行业20日累计涨跌全景</h2>
+      <div class="scroll-x">
+        <div class="chart-container" style="min-width:600px;">
+          <div style="height:3600px; width:100%;">                            <div id="3836d1a7-1a30-46a4-baba-6cd77dda1825" class="plotly-graph-div" style="height:100%; width:100%;"></div>            <script>                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("3836d1a7-1a30-46a4-baba-6cd77dda1825")) {                    Plotly.newPlot(                        "3836d1a7-1a30-46a4-baba-6cd77dda1825",                        [{"hovertemplate":"%{y}\u003cbr\u003e累计涨跌: %{x:+.2f}%\u003cextra\u003e\u003c\u002fextra\u003e","marker":{"color":["#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#00e676","#ff4d4d","#ff4d4d","#ff4d4d","#ff4d4d","#ff4d4d","#ff4d4d","#ff4d4d","#ff4d4d","#ff4d4d","#ff4d4d","#ff4d4d","#ff4d4d","#ff4d4d","#ff4d4d","#ff4d4d","#ff4d4d","#ff4d4d","#ff4d4d"]},"orientation":"h","x":[-40.4334,-38.7729,-37.2976,-29.3676,-28.0795,-27.9155,-27.5908,-25.834699999999998,-25.7891,-23.5829,-22.854,-22.6889,-22.4259,-21.9831,-21.6611,-20.5808,-19.9993,-18.6699,-17.4939,-16.5742,-16.1305,-15.132,-14.7636,-14.3256,-13.5104,-13.4497,-12.998099999999999,-12.071399999999999,-11.3952,-11.3915,-10.5562,-9.3884,-9.3711,-9.060799999999999,-8.8906,-8.6388,-8.5693,-8.3829,-8.338700000000001,-8.133700000000001,-8.049100000000001,-7.891200000000001,-7.8781,-7.5786,-6.7273000000000005,-6.533399999999999,-6.3746,-6.3607,-5.2212000000000005,-4.9955,-4.5036000000000005,-4.3689,-3.979,-3.6525,-3.5815999999999995,-3.3163,-3.1809000000000003,-3.1163000000000007,-3.1042999999999994,-2.6939,-2.569400000000001,-2.4442,-2.4420999999999995,-1.7060999999999997,-1.403,-1.3329999999999997,-1.1075000000000004,-0.7712000000000003,-0.6259999999999994,-0.4425,-0.2899000000000006,-0.005599999999999923,0.5710999999999995,1.228,1.3103999999999996,1.9818000000000002,3.129,3.493,3.5805999999999996,3.8988,3.8998999999999997,5.0051000000000005,5.3455,5.664899999999999,5.925299999999998,6.9471,7.0405,7.3026,12.229999999999999,14.3191],"y":["电子化学品","元件","非金属材料","其他电子","光学光电子","金属新材料","小金属","半导体","能源金属","自动化设备","塑料制品","电池","消费电子","通信设备","其他电源设备","军工电子","光伏设备","橡胶制品","通用设备","化学制品","建筑材料","环保设备","电机","专用设备","风电设备","化学纤维","其他社会服务","包装印刷","通信服务","汽车零部件","计算机设备","军工装备","IT服务","电网设备","轨交设备","建筑装饰","游戏","黑色家电","服装家纺","工业金属","软件开发","家居用品","综合","工程机械","环境治理","白色家电","贸易","化学原料","纺织制造","厨卫电器","文化传媒","食品加工制造","机场航运","房地产","石油加工贸易","小家电","互联网电商","教育","影视院线","造纸","种植业与林业","多元金融","农化制品","旅游及酒店","饮料制造","零售","医疗器械","汽车服务及其他","电力","证券","物流","钢铁","汽车整车","美容护理","农产品加工","燃气","养殖业","公路铁路运输","港口航运","生物制品","白酒","贵金属","医药商业","化学制药","医疗服务","银行","中药","煤炭开采加工","保险","油气开采及服务"],"type":"bar"}],                        {"template":{"data":{"barpolar":[{"marker":{"line":{"color":"rgb(17,17,17)","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"bar":[{"error_x":{"color":"#f2f5fa"},"error_y":{"color":"#f2f5fa"},"marker":{"line":{"color":"rgb(17,17,17)","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"carpet":[{"aaxis":{"endlinecolor":"#A2B1C6","gridcolor":"#506784","linecolor":"#506784","minorgridcolor":"#506784","startlinecolor":"#A2B1C6"},"baxis":{"endlinecolor":"#A2B1C6","gridcolor":"#506784","linecolor":"#506784","minorgridcolor":"#506784","startlinecolor":"#A2B1C6"},"type":"carpet"}],"choropleth":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"choropleth"}],"contourcarpet":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"contourcarpet"}],"contour":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"contour"}],"heatmap":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"heatmap"}],"histogram2dcontour":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"histogram2dcontour"}],"histogram2d":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"histogram2d"}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"mesh3d":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"mesh3d"}],"parcoords":[{"line":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"parcoords"}],"pie":[{"automargin":true,"type":"pie"}],"scatter3d":[{"line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatter3d"}],"scattercarpet":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattercarpet"}],"scattergeo":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattergeo"}],"scattergl":[{"marker":{"line":{"color":"#283442"}},"type":"scattergl"}],"scattermapbox":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattermapbox"}],"scattermap":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattermap"}],"scatterpolargl":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterpolargl"}],"scatterpolar":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterpolar"}],"scatter":[{"marker":{"line":{"color":"#283442"}},"type":"scatter"}],"scatterternary":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterternary"}],"surface":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"surface"}],"table":[{"cells":{"fill":{"color":"#506784"},"line":{"color":"rgb(17,17,17)"}},"header":{"fill":{"color":"#2a3f5f"},"line":{"color":"rgb(17,17,17)"}},"type":"table"}]},"layout":{"annotationdefaults":{"arrowcolor":"#f2f5fa","arrowhead":0,"arrowwidth":1},"autotypenumbers":"strict","coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]],"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]},"colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#f2f5fa"},"geo":{"bgcolor":"rgb(17,17,17)","lakecolor":"rgb(17,17,17)","landcolor":"rgb(17,17,17)","showlakes":true,"showland":true,"subunitcolor":"#506784"},"hoverlabel":{"align":"left"},"hovermode":"closest","mapbox":{"style":"dark"},"paper_bgcolor":"rgb(17,17,17)","plot_bgcolor":"rgb(17,17,17)","polar":{"angularaxis":{"gridcolor":"#506784","linecolor":"#506784","ticks":""},"bgcolor":"rgb(17,17,17)","radialaxis":{"gridcolor":"#506784","linecolor":"#506784","ticks":""}},"scene":{"xaxis":{"backgroundcolor":"rgb(17,17,17)","gridcolor":"#506784","gridwidth":2,"linecolor":"#506784","showbackground":true,"ticks":"","zerolinecolor":"#C8D4E3"},"yaxis":{"backgroundcolor":"rgb(17,17,17)","gridcolor":"#506784","gridwidth":2,"linecolor":"#506784","showbackground":true,"ticks":"","zerolinecolor":"#C8D4E3"},"zaxis":{"backgroundcolor":"rgb(17,17,17)","gridcolor":"#506784","gridwidth":2,"linecolor":"#506784","showbackground":true,"ticks":"","zerolinecolor":"#C8D4E3"}},"shapedefaults":{"line":{"color":"#f2f5fa"}},"sliderdefaults":{"bgcolor":"#C8D4E3","bordercolor":"rgb(17,17,17)","borderwidth":1,"tickwidth":0},"ternary":{"aaxis":{"gridcolor":"#506784","linecolor":"#506784","ticks":""},"baxis":{"gridcolor":"#506784","linecolor":"#506784","ticks":""},"bgcolor":"rgb(17,17,17)","caxis":{"gridcolor":"#506784","linecolor":"#506784","ticks":""}},"title":{"x":0.05},"updatemenudefaults":{"bgcolor":"#506784","borderwidth":0},"xaxis":{"automargin":true,"gridcolor":"#283442","linecolor":"#506784","ticks":"","title":{"standoff":15},"zerolinecolor":"#283442","zerolinewidth":2},"yaxis":{"automargin":true,"gridcolor":"#283442","linecolor":"#506784","ticks":"","title":{"standoff":15},"zerolinecolor":"#283442","zerolinewidth":2}}},"shapes":[{"line":{"color":"rgba(255,255,255,0.3)","dash":"dash"},"type":"line","x0":0,"x1":0,"xref":"x","y0":0,"y1":1,"yref":"y domain"}],"margin":{"l":10,"r":20,"t":10,"b":20},"xaxis":{"title":{"text":"20日累计涨跌幅 (%)"},"gridcolor":"rgba(255,255,255,0.05)"},"yaxis":{"autorange":"reversed","gridcolor":"rgba(255,255,255,0.05)"},"font":{"family":"Noto Sans SC","size":11},"paper_bgcolor":"rgba(0,0,0,0)","plot_bgcolor":"rgba(0,0,0,0)","height":3600},                        {"responsive": true}                    )                };            </script>        </div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="section">
+      <h2>🗺️ 行业×日期 涨跌热力图</h2>
+      <p style="color:rgba(255,255,255,0.5);margin-bottom:10px;">红色=上涨 绿色=下跌 颜色越深幅度越大 | 展示30个代表性行业</p>
+      <div class="scroll-x">
+        <div class="chart-container" style="min-width:800px;">
+          <div style="height:900px; width:100%;">                            <div id="ba602e05-e934-494d-a9c1-5fd4d7b011b7" class="plotly-graph-div" style="height:100%; width:100%;"></div>            <script>                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("ba602e05-e934-494d-a9c1-5fd4d7b011b7")) {                    Plotly.newPlot(                        "ba602e05-e934-494d-a9c1-5fd4d7b011b7",                        [{"colorscale":[[0,"#00e676"],[0.25,"#ffd54f"],[0.5,"#1a1a2e"],[0.75,"#ff8a80"],[1,"#ff1744"]],"hovertemplate":"%{y}\u003cbr\u003e%{x}\u003cbr\u003e涨跌: %{z:+.2f}%\u003cextra\u003e\u003c\u002fextra\u003e","text":[["+0.89%","-2.29%","+3.56%","+0.50%","+0.54%","-0.47%","-2.46%","-0.20%","-0.80%","+1.76%","-1.58%","+2.28%","+0.93%","-0.21%","-3.12%","-1.88%","-1.04%","+0.83%","+3.39%","-3.21%"],["-0.32%","-0.14%","+4.21%","-1.06%","+1.58%","-0.73%","-1.97%","+0.32%","-0.28%","+0.64%","-3.19%","+1.18%","+2.10%","-0.72%","-2.35%","+0.09%","+1.51%","-1.65%","+1.56%","-3.21%"],["-0.71%","-1.24%","+2.78%","+0.75%","+0.40%","+0.76%","-3.26%","-1.60%","-1.09%","+0.95%","-3.10%","+2.77%","+1.98%","-1.25%","-1.72%","+0.04%","-0.02%","+0.74%","+3.30%","-2.90%"],["+0.75%","-0.51%","+2.66%","+0.05%","+1.25%","+0.24%","-3.32%","+1.68%","-2.41%","+1.97%","-3.17%","+1.36%","+2.12%","+1.91%","-3.12%","-0.94%","-0.77%","+0.34%","+1.57%","-3.39%"],["+1.30%","-1.61%","+2.41%","+0.33%","+1.02%","+0.57%","-2.24%","+0.19%","-1.38%","+1.45%","-1.09%","+1.66%","+1.82%","+0.71%","-2.33%","-0.70%","-1.32%","-0.90%","+1.06%","-2.36%"],["+0.79%","-0.39%","+3.26%","-0.02%","+0.90%","-0.50%","-3.20%","+0.31%","-0.41%","+2.39%","-2.89%","+1.91%","+2.40%","+1.33%","-3.00%","-1.46%","-1.08%","-0.68%","+1.60%","-2.59%"],["+3.52%","-1.19%","+3.78%","-0.23%","+2.01%","-0.19%","-3.60%","-1.10%","-0.26%","+1.95%","-2.59%","+2.66%","+2.35%","+1.10%","-5.38%","-1.24%","-0.72%","-0.73%","+1.20%","-2.47%"],["+0.05%","-0.72%","+2.89%","-0.38%","+1.42%","-0.33%","-1.65%","+0.30%","-0.29%","+0.41%","-2.87%","+2.39%","+1.91%","+0.42%","-3.10%","-0.99%","-0.29%","-1.31%","+2.18%","-0.82%"],["-0.24%","-0.13%","+2.29%","-1.15%","+0.29%","-1.25%","-3.03%","-1.58%","-0.18%","+1.49%","-2.78%","+1.71%","+1.12%","-1.01%","+1.25%","+4.80%","-1.28%","+2.25%","+1.74%","-4.92%"],["+0.51%","-0.09%","+4.82%","-2.23%","+0.39%","+0.14%","-2.54%","-0.97%","+1.86%","-1.86%","-0.86%","+0.96%","+2.38%","-1.33%","-1.15%","+1.68%","+0.26%","-0.94%","+1.33%","-2.82%"],["+0.23%","+0.10%","+4.21%","+1.09%","+1.64%","+0.40%","-2.52%","-0.58%","-0.42%","+0.87%","-1.93%","+1.76%","+1.22%","-0.05%","-2.93%","-1.89%","-0.39%","-0.99%","+2.41%","-2.54%"],["+0.32%","-0.24%","+2.63%","+0.24%","-0.01%","-0.38%","-1.92%","-0.83%","-1.55%","+1.67%","-1.76%","+2.22%","+1.92%","-0.61%","-2.05%","+0.23%","+0.15%","+0.25%","+2.79%","-3.08%"],["+0.77%","-0.67%","+1.61%","+0.75%","+2.21%","-0.03%","-2.53%","-1.38%","-0.52%","+1.95%","-4.21%","+1.80%","+2.34%","+0.81%","-3.11%","+1.61%","-0.25%","-0.68%","+2.58%","-2.50%"],["+2.04%","-0.32%","+3.01%","+1.30%","+0.86%","-0.07%","-2.25%","-0.35%","-0.94%","+1.49%","-2.91%","+1.81%","+3.38%","+1.24%","-3.89%","-0.35%","-0.60%","+0.31%","+0.88%","-3.38%"],["+1.62%","-0.67%","+4.97%","+0.71%","+0.44%","+0.76%","-1.95%","-0.98%","-0.68%","+2.30%","-1.94%","+1.10%","+2.19%","+0.86%","-2.73%","-1.03%","-1.78%","-0.40%","+1.32%","-2.82%"],["-0.70%","+0.16%","+3.05%","+0.34%","+2.15%","-0.49%","-2.75%","-0.37%","+0.26%","+0.59%","+0.20%","+1.95%","+0.84%","-0.99%","-2.07%","+0.62%","-1.87%","-0.19%","+3.13%","-1.87%"],["+2.39%","-1.89%","+5.65%","+1.13%","+1.56%","+1.76%","-2.47%","-1.52%","-0.55%","+2.46%","-0.92%","+0.82%","+1.69%","+1.01%","-3.45%","-1.17%","-1.53%","-0.37%","+1.74%","-3.22%"],["+0.32%","-1.61%","+1.75%","+0.86%","+1.34%","+1.09%","-1.97%","+0.88%","-0.83%","+0.77%","-0.39%","+1.96%","+0.92%","+0.31%","-0.58%","+0.84%","-1.32%","-0.68%","+1.62%","-1.77%"],["-0.70%","-1.84%","+1.93%","+0.97%","+1.08%","+1.04%","-2.36%","-0.71%","-0.37%","+1.27%","-0.23%","+2.27%","+1.35%","-1.26%","-0.40%","+0.90%","-0.44%","+1.37%","+1.27%","-1.53%"],["+7.43%","-0.54%","+4.33%","-0.24%","+1.88%","+1.41%","-4.28%","-1.54%","+0.10%","+3.33%","-1.36%","+2.74%","+2.67%","+0.36%","-7.01%","+0.38%","-0.66%","-0.90%","-0.26%","-3.95%"],["+1.46%","-1.29%","+2.87%","-1.09%","+0.61%","+0.50%","-3.60%","-0.54%","-1.25%","+3.77%","-1.52%","+0.72%","+5.13%","+1.37%","-2.83%","+3.79%","-1.85%","+1.84%","-1.17%","-3.05%"],["+1.23%","-1.39%","+0.12%","+3.91%","+6.17%","-2.01%","-4.78%","+0.63%","+0.52%","+1.26%","-4.61%","+4.12%","-3.44%","-0.55%","-5.57%","+0.34%","+6.94%","+5.70%","+2.42%","-6.01%"],["+2.37%","-2.74%","+3.79%","+0.98%","+2.10%","+0.91%","-2.79%","+0.66%","-1.11%","+2.17%","+0.50%","+4.88%","+2.04%","+1.89%","-4.87%","-0.35%","-2.40%","-0.39%","+0.78%","-3.07%"],["+5.87%","-1.27%","+5.64%","+1.10%","+1.73%","+0.97%","-4.17%","-1.44%","-0.42%","+3.20%","-0.42%","+2.69%","+3.85%","+0.97%","-7.15%","-0.39%","-1.41%","+0.08%","+0.60%","-4.36%"],["+6.11%","-1.39%","+4.17%","-1.73%","+1.61%","+1.19%","-4.07%","-1.83%","+0.51%","+5.59%","-1.55%","+2.62%","+5.51%","+1.83%","-8.38%","-0.15%","-0.70%","+0.18%","-0.03%","-3.58%"],["+0.10%","-2.31%","+0.90%","+1.20%","+0.01%","+2.31%","-0.40%","+0.72%","-0.94%","+0.43%","+2.07%","+0.55%","+1.47%","-0.76%","+0.40%","+2.02%","-1.88%","+0.71%","+0.58%","-0.24%"],["+3.70%","-2.41%","+4.04%","+1.31%","+1.67%","+0.48%","-3.32%","+0.73%","-0.25%","+1.37%","+2.88%","+1.54%","+2.87%","+1.47%","-4.74%","+0.06%","-1.38%","+0.01%","+0.55%","-3.55%"],["+1.24%","-2.48%","+3.01%","+0.52%","+1.12%","+2.98%","-3.41%","+0.52%","-1.69%","+0.56%","-0.87%","+4.22%","+2.25%","-2.39%","-2.24%","+5.30%","-1.94%","+3.17%","+1.90%","-4.49%"],["+2.19%","-2.10%","+7.09%","-1.29%","+0.26%","+1.21%","-2.19%","-0.24%","+0.09%","+0.29%","-0.12%","+1.91%","+3.34%","-1.73%","-0.63%","+4.51%","-0.75%","+2.11%","+0.75%","-2.47%"],["+0.34%","-0.91%","+2.53%","-0.57%","+1.27%","+0.10%","-3.16%","+3.52%","+1.13%","+0.82%","+0.71%","+7.39%","-3.98%","-2.74%","-0.45%","+7.14%","-3.84%","+4.03%","+4.35%","-3.36%"]],"textfont":{"size":8},"texttemplate":"%{text}","x":["06-29","06-30","07-01","07-02","07-03","07-06","07-07","07-08","07-09","07-10","07-13","07-14","07-15","07-16","07-17","07-20","07-21","07-22","07-23","07-24"],"y":["种植业与林业","多元金融","农化制品","旅游及酒店","饮料制造","零售","医疗器械","汽车服务及其他","电力","证券","物流","钢铁","汽车整车","美容护理","农产品加工","燃气","养殖业","公路铁路运输","港口航运","生物制品","白酒","贵金属","医药商业","化学制药","医疗服务","银行","中药","煤炭开采加工","保险","油气开采及服务"],"z":[[0.8865,-2.2914,3.5642,0.4958,0.5408,-0.4708,-2.4597,-0.1975,-0.7998,1.7627,-1.5751,2.2838,0.9298,-0.2122,-3.1212,-1.8771,-1.0374,0.834,3.3855,-3.2103],[-0.3151,-0.14,4.2092,-1.0601,1.5757,-0.7311,-1.9667,0.3158,-0.2785,0.6445,-3.1944,1.182,2.0953,-0.7223,-2.3479,0.0873,1.5082,-1.6514,1.5579,-3.2126],[-0.7145,-1.2357,2.7839,0.7486,0.4046,0.7551,-3.2638,-1.6005,-1.0892,0.9471,-3.1047,2.7653,1.9811,-1.2535,-1.7198,0.0415,-0.0236,0.7387,3.2973,-2.9],[0.7488,-0.5052,2.6596,0.0539,1.2531,0.2413,-3.3192,1.6842,-2.4071,1.9651,-3.1694,1.358,2.1237,1.9141,-3.1212,-0.9361,-0.77,0.3438,1.5671,-3.3906],[1.2988,-1.6075,2.4144,0.3322,1.0153,0.5651,-2.2372,0.1928,-1.3832,1.4523,-1.0932,1.6577,1.8173,0.7122,-2.3264,-0.6963,-1.3187,-0.8997,1.062,-2.3609],[0.7938,-0.393,3.2594,-0.0174,0.8991,-0.4953,-3.199,0.3138,-0.4147,2.394,-2.8945,1.9087,2.3954,1.3258,-3.0002,-1.4608,-1.0818,-0.6764,1.5981,-2.588],[3.5222,-1.1915,3.7796,-0.2334,2.0094,-0.1889,-3.595,-1.1,-0.2593,1.9543,-2.5875,2.6612,2.3541,1.1035,-5.3804,-1.2385,-0.7224,-0.7268,1.1995,-2.4676],[0.0524,-0.7175,2.8939,-0.3841,1.4215,-0.3296,-1.6497,0.3004,-0.2897,0.4105,-2.8681,2.3928,1.9074,0.4238,-3.1018,-0.9926,-0.2909,-1.306,2.1804,-0.8243],[-0.242,-0.1317,2.2886,-1.151,0.2877,-1.2532,-3.03,-1.5798,-0.1805,1.4859,-2.7781,1.7144,1.1247,-1.0127,1.253,4.7983,-1.2829,2.2488,1.7363,-4.9218],[0.5134,-0.0944,4.818,-2.2296,0.3882,0.1377,-2.5364,-0.9697,1.8649,-1.8572,-0.8585,0.9641,2.3759,-1.3276,-1.1456,1.6791,0.2622,-0.94,1.332,-2.819],[0.2337,0.0999,4.2065,1.0877,1.6373,0.4019,-2.5224,-0.5752,-0.4172,0.8735,-1.9273,1.7608,1.2246,-0.0529,-2.9303,-1.8872,-0.3913,-0.9854,2.4124,-2.539],[0.3238,-0.2423,2.6303,0.2433,-0.0054,-0.3819,-1.9233,-0.8301,-1.5469,1.6698,-1.7582,2.2226,1.9223,-0.6124,-2.0532,0.233,0.1537,0.2468,2.7854,-3.0829],[0.7711,-0.6716,1.6094,0.7541,2.209,-0.0324,-2.5296,-1.3796,-0.5199,1.9482,-4.206,1.8047,2.3434,0.8148,-3.1061,1.6131,-0.2505,-0.6816,2.58,-2.4994],[2.0383,-0.3235,3.0056,1.2958,0.8564,-0.072,-2.2497,-0.3515,-0.9382,1.4868,-2.9053,1.8069,3.3765,1.2424,-3.8899,-0.3525,-0.6041,0.3135,0.8774,-3.3849],[1.6218,-0.6731,4.9742,0.7097,0.4372,0.7645,-1.9492,-0.9802,-0.6777,2.3047,-1.9358,1.0962,2.1919,0.858,-2.7308,-1.0325,-1.7752,-0.4025,1.3249,-2.8157],[-0.7048,0.1561,3.0493,0.3399,2.1549,-0.4859,-2.7462,-0.3674,0.2608,0.5882,0.1957,1.9487,0.8376,-0.993,-2.0655,0.6229,-1.8674,-0.1945,3.1256,-1.8732],[2.3944,-1.8937,5.6497,1.1283,1.5645,1.7605,-2.47,-1.5237,-0.5503,2.4575,-0.9193,0.8235,1.6947,1.011,-3.4525,-1.1661,-1.5347,-0.3677,1.7445,-3.2216],[0.3249,-1.6144,1.7502,0.8568,1.3374,1.0867,-1.9689,0.8783,-0.8317,0.7687,-0.3945,1.963,0.9216,0.3136,-0.5815,0.8416,-1.3179,-0.6816,1.6157,-1.775],[-0.6952,-1.8382,1.9254,0.9717,1.0787,1.0366,-2.3634,-0.7107,-0.3729,1.2685,-0.2297,2.2666,1.3451,-1.2625,-0.4046,0.9043,-0.4422,1.3679,1.2688,-1.5336],[7.4326,-0.5361,4.3315,-0.2449,1.8848,1.4128,-4.2802,-1.5439,0.1016,3.3293,-1.3623,2.7443,2.6705,0.3644,-7.0113,0.3754,-0.6634,-0.8967,-0.2621,-3.9475],[1.4614,-1.2887,2.8723,-1.0895,0.6124,0.5002,-3.5974,-0.5389,-1.2487,3.7716,-1.5248,0.7156,5.1304,1.3719,-2.8256,3.7943,-1.8464,1.8417,-1.1663,-3.0456],[1.2312,-1.3864,0.1172,3.9098,6.1704,-2.0079,-4.778,0.6274,0.517,1.2623,-4.6083,4.1208,-3.4419,-0.5463,-5.5674,0.3367,6.9376,5.7,2.4249,-6.014],[2.371,-2.7382,3.7941,0.9769,2.0987,0.9053,-2.7916,0.6598,-1.1134,2.1653,0.5033,4.8808,2.0419,1.8946,-4.8736,-0.3462,-2.4029,-0.3855,0.7768,-3.0716],[5.8748,-1.2734,5.6433,1.0959,1.7349,0.9655,-4.1696,-1.4361,-0.4197,3.2003,-0.4231,2.6864,3.8467,0.9724,-7.15,-0.3924,-1.4122,0.0772,0.6038,-4.3598],[6.1099,-1.3918,4.1728,-1.7262,1.6122,1.1914,-4.0663,-1.833,0.511,5.5862,-1.5468,2.6249,5.5076,1.8283,-8.3831,-0.1456,-0.6958,0.1802,-0.0321,-3.5785],[0.0966,-2.3136,0.8997,1.2025,0.0114,2.3134,-0.3952,0.7199,-0.935,0.43,2.0658,0.5514,1.4658,-0.7614,0.3988,2.0243,-1.8751,0.7094,0.5789,-0.2405],[3.6983,-2.4083,4.0405,1.3137,1.6718,0.4801,-3.3168,0.7272,-0.2471,1.3749,2.8756,1.5351,2.87,1.4709,-4.7409,0.0606,-1.3775,0.0059,0.553,-3.5465],[1.2391,-2.4828,3.0054,0.5248,1.1181,2.9834,-3.4101,0.5189,-1.6861,0.5638,-0.8659,4.2239,2.2489,-2.3941,-2.241,5.3033,-1.9393,3.1727,1.9047,-4.4851],[2.1861,-2.0979,7.0886,-1.2896,0.2566,1.2112,-2.1895,-0.2417,0.0887,0.2904,-0.1236,1.9147,3.3359,-1.7256,-0.6271,4.5055,-0.7461,2.1136,0.7479,-2.4681],[0.3428,-0.9087,2.5346,-0.5667,1.2651,0.0962,-3.158,3.5197,1.1296,0.8168,0.7135,7.3858,-3.9804,-2.7445,-0.4513,7.1377,-3.8375,4.0317,4.3489,-3.3562]],"zmid":0,"type":"heatmap"}],                        {"template":{"data":{"barpolar":[{"marker":{"line":{"color":"rgb(17,17,17)","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"bar":[{"error_x":{"color":"#f2f5fa"},"error_y":{"color":"#f2f5fa"},"marker":{"line":{"color":"rgb(17,17,17)","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"carpet":[{"aaxis":{"endlinecolor":"#A2B1C6","gridcolor":"#506784","linecolor":"#506784","minorgridcolor":"#506784","startlinecolor":"#A2B1C6"},"baxis":{"endlinecolor":"#A2B1C6","gridcolor":"#506784","linecolor":"#506784","minorgridcolor":"#506784","startlinecolor":"#A2B1C6"},"type":"carpet"}],"choropleth":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"choropleth"}],"contourcarpet":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"contourcarpet"}],"contour":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"contour"}],"heatmap":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"heatmap"}],"histogram2dcontour":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"histogram2dcontour"}],"histogram2d":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"histogram2d"}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"mesh3d":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"mesh3d"}],"parcoords":[{"line":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"parcoords"}],"pie":[{"automargin":true,"type":"pie"}],"scatter3d":[{"line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatter3d"}],"scattercarpet":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattercarpet"}],"scattergeo":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattergeo"}],"scattergl":[{"marker":{"line":{"color":"#283442"}},"type":"scattergl"}],"scattermapbox":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattermapbox"}],"scattermap":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattermap"}],"scatterpolargl":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterpolargl"}],"scatterpolar":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterpolar"}],"scatter":[{"marker":{"line":{"color":"#283442"}},"type":"scatter"}],"scatterternary":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterternary"}],"surface":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"surface"}],"table":[{"cells":{"fill":{"color":"#506784"},"line":{"color":"rgb(17,17,17)"}},"header":{"fill":{"color":"#2a3f5f"},"line":{"color":"rgb(17,17,17)"}},"type":"table"}]},"layout":{"annotationdefaults":{"arrowcolor":"#f2f5fa","arrowhead":0,"arrowwidth":1},"autotypenumbers":"strict","coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]],"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]},"colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#f2f5fa"},"geo":{"bgcolor":"rgb(17,17,17)","lakecolor":"rgb(17,17,17)","landcolor":"rgb(17,17,17)","showlakes":true,"showland":true,"subunitcolor":"#506784"},"hoverlabel":{"align":"left"},"hovermode":"closest","mapbox":{"style":"dark"},"paper_bgcolor":"rgb(17,17,17)","plot_bgcolor":"rgb(17,17,17)","polar":{"angularaxis":{"gridcolor":"#506784","linecolor":"#506784","ticks":""},"bgcolor":"rgb(17,17,17)","radialaxis":{"gridcolor":"#506784","linecolor":"#506784","ticks":""}},"scene":{"xaxis":{"backgroundcolor":"rgb(17,17,17)","gridcolor":"#506784","gridwidth":2,"linecolor":"#506784","showbackground":true,"ticks":"","zerolinecolor":"#C8D4E3"},"yaxis":{"backgroundcolor":"rgb(17,17,17)","gridcolor":"#506784","gridwidth":2,"linecolor":"#506784","showbackground":true,"ticks":"","zerolinecolor":"#C8D4E3"},"zaxis":{"backgroundcolor":"rgb(17,17,17)","gridcolor":"#506784","gridwidth":2,"linecolor":"#506784","showbackground":true,"ticks":"","zerolinecolor":"#C8D4E3"}},"shapedefaults":{"line":{"color":"#f2f5fa"}},"sliderdefaults":{"bgcolor":"#C8D4E3","bordercolor":"rgb(17,17,17)","borderwidth":1,"tickwidth":0},"ternary":{"aaxis":{"gridcolor":"#506784","linecolor":"#506784","ticks":""},"baxis":{"gridcolor":"#506784","linecolor":"#506784","ticks":""},"bgcolor":"rgb(17,17,17)","caxis":{"gridcolor":"#506784","linecolor":"#506784","ticks":""}},"title":{"x":0.05},"updatemenudefaults":{"bgcolor":"#506784","borderwidth":0},"xaxis":{"automargin":true,"gridcolor":"#283442","linecolor":"#506784","ticks":"","title":{"standoff":15},"zerolinecolor":"#283442","zerolinewidth":2},"yaxis":{"automargin":true,"gridcolor":"#283442","linecolor":"#506784","ticks":"","title":{"standoff":15},"zerolinecolor":"#283442","zerolinewidth":2}}},"margin":{"l":10,"r":20,"t":10,"b":40},"xaxis":{"side":"top","gridcolor":"rgba(255,255,255,0.05)"},"yaxis":{"autorange":"reversed","gridcolor":"rgba(255,255,255,0.05)"},"font":{"family":"Noto Sans SC","size":10},"paper_bgcolor":"rgba(0,0,0,0)","plot_bgcolor":"rgba(0,0,0,0)","height":900},                        {"responsive": true}                    )                };            </script>        </div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="section">
+      <h2>🏆 20日行业龙虎榜</h2>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+        <div>
+          <h3>🔥 涨幅前10行业</h3>
+          <table>
+            <tr><th>排名</th><th>行业</th><th>累计涨跌</th><th>日均涨跌</th><th>上涨天数</th><th>波动率</th></tr>
+    <tr><td>1</td><td>油气开采及服务</td><td><span class="up">+14.32%</span></td><td><span class="up">+0.716%</span></td><td>12/20</td><td>3.272</td></tr><tr><td>2</td><td>保险</td><td><span class="up">+12.23%</span></td><td><span class="up">+0.611%</span></td><td>11/20</td><td>2.348</td></tr><tr><td>3</td><td>煤炭开采加工</td><td><span class="up">+7.30%</span></td><td><span class="up">+0.365%</span></td><td>12/20</td><td>2.642</td></tr><tr><td>4</td><td>中药</td><td><span class="up">+7.04%</span></td><td><span class="up">+0.352%</span></td><td>14/20</td><td>2.344</td></tr><tr><td>5</td><td>银行</td><td><span class="up">+6.95%</span></td><td><span class="up">+0.347%</span></td><td>14/20</td><td>1.189</td></tr><tr><td>6</td><td>医疗服务</td><td><span class="up">+5.93%</span></td><td><span class="up">+0.296%</span></td><td>10/20</td><td>3.463</td></tr><tr><td>7</td><td>化学制药</td><td><span class="up">+5.66%</span></td><td><span class="up">+0.283%</span></td><td>11/20</td><td>3.140</td></tr><tr><td>8</td><td>医药商业</td><td><span class="up">+5.35%</span></td><td><span class="up">+0.267%</span></td><td>12/20</td><td>2.430</td></tr><tr><td>9</td><td>贵金属</td><td><span class="up">+5.01%</span></td><td><span class="up">+0.250%</span></td><td>12/20</td><td>3.800</td></tr><tr><td>10</td><td>白酒</td><td><span class="up">+3.90%</span></td><td><span class="up">+0.195%</span></td><td>10/20</td><td>2.377</td></tr>
+          </table>
+        </div>
+        <div>
+          <h3>🧊 跌幅前10行业</h3>
+          <table>
+            <tr><th>排名</th><th>行业</th><th>累计涨跌</th><th>日均涨跌</th><th>上涨天数</th><th>波动率</th></tr>
+    <tr><td>1</td><td>电子化学品</td><td><span class="down">-40.43%</span></td><td><span class="down">-2.022%</span></td><td>6/20</td><td>4.689</td></tr><tr><td>2</td><td>元件</td><td><span class="down">-38.77%</span></td><td><span class="down">-1.939%</span></td><td>6/20</td><td>4.474</td></tr><tr><td>3</td><td>非金属材料</td><td><span class="down">-37.30%</span></td><td><span class="down">-1.865%</span></td><td>5/20</td><td>3.113</td></tr><tr><td>4</td><td>其他电子</td><td><span class="down">-29.37%</span></td><td><span class="down">-1.468%</span></td><td>6/20</td><td>3.806</td></tr><tr><td>5</td><td>光学光电子</td><td><span class="down">-28.08%</span></td><td><span class="down">-1.404%</span></td><td>6/20</td><td>3.205</td></tr><tr><td>6</td><td>金属新材料</td><td><span class="down">-27.92%</span></td><td><span class="down">-1.396%</span></td><td>8/20</td><td>3.094</td></tr><tr><td>7</td><td>小金属</td><td><span class="down">-27.59%</span></td><td><span class="down">-1.380%</span></td><td>7/20</td><td>2.921</td></tr><tr><td>8</td><td>半导体</td><td><span class="down">-25.83%</span></td><td><span class="down">-1.292%</span></td><td>6/20</td><td>4.786</td></tr><tr><td>9</td><td>能源金属</td><td><span class="down">-25.79%</span></td><td><span class="down">-1.289%</span></td><td>7/20</td><td>3.499</td></tr><tr><td>10</td><td>自动化设备</td><td><span class="down">-23.58%</span></td><td><span class="down">-1.179%</span></td><td>7/20</td><td>3.370</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+    
+<div class="section">
+  <h2>🔄 板块轮动分析</h2>
+
+  <h3>涨幅榜常客</h3>
+  <p>以下行业在20天中最常出现在每日涨幅前5名：</p>
+  <table>
+    <tr><th>行业</th><th>上榜次数</th><th>占比</th></tr>
+<tr><td>油气开采及服务</td><td>6次</td><td>30%</td></tr><tr><td>半导体</td><td>5次</td><td>25%</td></tr><tr><td>银行</td><td>5次</td><td>25%</td></tr><tr><td>医疗服务</td><td>3次</td><td>15%</td></tr><tr><td>贵金属</td><td>3次</td><td>15%</td></tr><tr><td>煤炭开采加工</td><td>3次</td><td>15%</td></tr><tr><td>元件</td><td>3次</td><td>15%</td></tr><tr><td>影视院线</td><td>3次</td><td>15%</td></tr><tr><td>化学制药</td><td>2次</td><td>10%</td></tr><tr><td>养殖业</td><td>2次</td><td>10%</td></tr><tr><td>旅游及酒店</td><td>2次</td><td>10%</td></tr><tr><td>电子化学品</td><td>2次</td><td>10%</td></tr><tr><td>白酒</td><td>2次</td><td>10%</td></tr><tr><td>电力</td><td>2次</td><td>10%</td></tr><tr><td>生物制品</td><td>1次</td><td>5%</td></tr>
+  </table>
+
+  <h3>每日领涨行业</h3>
+  <table>
+    <tr><th>日期</th><th>涨幅前3行业</th></tr>
+<tr><td>2026-06-29</td><td>生物制品 → 医疗服务 → 化学制药</td></tr><tr><td>2026-06-30</td><td>半导体 → 光学光电子 → 军工电子</td></tr><tr><td>2026-07-01</td><td>保险 → 养殖业 → 化学制药</td></tr><tr><td>2026-07-02</td><td>贵金属 → 纺织制造 → 工程机械</td></tr><tr><td>2026-07-03</td><td>贵金属 → 电机 → 军工装备</td></tr><tr><td>2026-07-06</td><td>煤炭开采加工 → 银行 → 养殖业</td></tr><tr><td>2026-07-07</td><td>游戏 → 半导体 → 银行</td></tr><tr><td>2026-07-08</td><td>油气开采及服务 → 旅游及酒店 → IT服务</td></tr><tr><td>2026-07-09</td><td>半导体 → 电子化学品 → 元件</td></tr><tr><td>2026-07-10</td><td>医疗服务 → 影视院线 → 白酒</td></tr><tr><td>2026-07-13</td><td>中药 → 银行 → 油气开采及服务</td></tr><tr><td>2026-07-14</td><td>油气开采及服务 → 元件 → 医药商业</td></tr><tr><td>2026-07-15</td><td>医疗服务 → 白酒 → 影视院线</td></tr><tr><td>2026-07-16</td><td>影视院线 → 文化传媒 → 旅游及酒店</td></tr><tr><td>2026-07-17</td><td>电力 → 银行 → 港口航运</td></tr><tr><td>2026-07-20</td><td>油气开采及服务 → 煤炭开采加工 → 电力</td></tr><tr><td>2026-07-21</td><td>半导体 → 电子化学品 → 元件</td></tr><tr><td>2026-07-22</td><td>贵金属 → 油气开采及服务 → 煤炭开采加工</td></tr><tr><td>2026-07-23</td><td>电网设备 → 能源金属 → 油气开采及服务</td></tr><tr><td>2026-07-24</td><td>半导体 → 银行 → 汽车服务及其他</td></tr>
+  </table>
+</div>
+
+<div class="section">
+  <h2>📅 逐日深度分析</h2>
+
+  <div class="daily-nav">
+<a href="#day-1" class="up-day">第1天<br><small>06-29</small></a><a href="#day-2" class="up-day">第2天<br><small>06-30</small></a><a href="#day-3" class="up-day">第3天<br><small>07-01</small></a><a href="#day-4" class="down-day">第4天<br><small>07-02</small></a><a href="#day-5" class="up-day">第5天<br><small>07-03</small></a><a href="#day-6" class="down-day">第6天<br><small>07-06</small></a><a href="#day-7" class="down-day">第7天<br><small>07-07</small></a><a href="#day-8" class="down-day">第8天<br><small>07-08</small></a><a href="#day-9" class="up-day">第9天<br><small>07-09</small></a><a href="#day-10" class="up-day">第10天<br><small>07-10</small></a><a href="#day-11" class="down-day">第11天<br><small>07-13</small></a><a href="#day-12" class="up-day">第12天<br><small>07-14</small></a><a href="#day-13" class="up-day">第13天<br><small>07-15</small></a><a href="#day-14" class="down-day">第14天<br><small>07-16</small></a><a href="#day-15" class="down-day">第15天<br><small>07-17</small></a><a href="#day-16" class="down-day">第16天<br><small>07-20</small></a><a href="#day-17" class="up-day">第17天<br><small>07-21</small></a><a href="#day-18" class="down-day">第18天<br><small>07-22</small></a><a href="#day-19" class="up-day">第19天<br><small>07-23</small></a><a href="#day-20" class="down-day">第20天<br><small>07-24</small></a>
+  </div>
+
+  <div id="day-1" style="scroll-margin-top:20px;">
+    <h3>📈 第1天 — 2026-06-29 <span class="up">上涨 +0.0644%</span></h3>
+
+    <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));">
+      <div class="stat-card">
+        <div class="label">平均涨跌</div>
+        <div class="value" style="font-size:1.4em;"><span class="up">+0.0644%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">中位数</div>
+        <div class="value" style="font-size:1.4em;"><span class="down">-0.1909%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">涨:跌:平</div>
+        <div class="value" style="font-size:1.2em;">41:49:0</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">涨占比</div>
+        <div class="value" style="font-size:1.4em;"><span class="down">45.6%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">最高/最低</div>
+        <div class="value" style="font-size:1.1em;"><span class="up">+7.43%</span> / <span class="down">-4.76%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">行业分化度</div>
+        <div class="value" style="font-size:1.3em;">12.19%</div>
+      </div>
+    </div>
+
+    <div class="insight warning">
+      <strong>📌 分析：</strong> 行业分化显著，最高涨幅+7.43%与最低-4.76%差距达12.19%。
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+      <div>
+        <h4>🔥 涨幅前5</h4>
+        <table>
+          <tr><th>行业</th><th>涨幅</th></tr>
+          <tr><td>生物制品</td><td class="up">+7.43%</td></tr><tr><td>医疗服务</td><td class="up">+6.11%</td></tr><tr><td>化学制药</td><td class="up">+5.87%</td></tr><tr><td>中药</td><td class="up">+3.70%</td></tr><tr><td>医疗器械</td><td class="up">+3.52%</td></tr>
+        </table>
+      </div>
+      <div>
+        <h4>🧊 跌幅前5</h4>
+        <table>
+          <tr><th>行业</th><th>跌幅</th></tr>
+          <tr><td>非金属材料</td><td class="down">-4.76%</td></tr><tr><td>元件</td><td class="down">-3.89%</td></tr><tr><td>消费电子</td><td class="down">-3.12%</td></tr><tr><td>通信设备</td><td class="down">-3.03%</td></tr><tr><td>通信服务</td><td class="down">-2.45%</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <details>
+      <summary style="cursor:pointer;color:#4fc3f7;margin:10px 0;">📊 涨跌分布详情</summary>
+      <table>
+        <tr><th>区间</th><th>行业数量</th><th>占比</th></tr>
+        <tr><td>-999%~-3%</td><td>4</td><td>4.4%</td></tr><tr><td>-3%~-2%</td><td>4</td><td>4.4%</td></tr><tr><td>-2%~-1%</td><td>17</td><td>18.9%</td></tr><tr><td>-1%~0%</td><td>24</td><td>26.7%</td></tr><tr><td>0%~1%</td><td>20</td><td>22.2%</td></tr><tr><td>1%~2%</td><td>11</td><td>12.2%</td></tr><tr><td>2%~3%</td><td>5</td><td>5.6%</td></tr><tr><td>3%~999%</td><td>5</td><td>5.6%</td></tr>
+      </table>
+    </details>
+  </div>
+  <hr style="border-color:rgba(255,255,255,0.05);margin:20px 0;">
+  
+  <div id="day-2" style="scroll-margin-top:20px;">
+    <h3>📈 第2天 — 2026-06-30 <span class="up">上涨 +0.6872%</span></h3>
+
+    <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));">
+      <div class="stat-card">
+        <div class="label">平均涨跌</div>
+        <div class="value" style="font-size:1.4em;"><span class="up">+0.6872%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">中位数</div>
+        <div class="value" style="font-size:1.4em;"><span class="up">+0.1561%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">涨:跌:平</div>
+        <div class="value" style="font-size:1.2em;">48:42:0</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">涨占比</div>
+        <div class="value" style="font-size:1.4em;"><span class="up">53.3%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">最高/最低</div>
+        <div class="value" style="font-size:1.1em;"><span class="up">+6.32%</span> / <span class="down">-2.74%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">行业分化度</div>
+        <div class="value" style="font-size:1.3em;">9.05%</div>
+      </div>
+    </div>
+
+    <div class="insight warning">
+      <strong>📌 分析：</strong> 行业分化显著，最高涨幅+6.32%与最低-2.74%差距达9.05%。 当日表现显著强于历史均值(强+0.63%)。
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+      <div>
+        <h4>🔥 涨幅前5</h4>
+        <table>
+          <tr><th>行业</th><th>涨幅</th></tr>
+          <tr><td>半导体</td><td class="up">+6.32%</td></tr><tr><td>光学光电子</td><td class="up">+5.90%</td></tr><tr><td>军工电子</td><td class="up">+5.05%</td></tr><tr><td>通信设备</td><td class="up">+4.76%</td></tr><tr><td>其他电子</td><td class="up">+4.60%</td></tr>
+        </table>
+      </div>
+      <div>
+        <h4>🧊 跌幅前5</h4>
+        <table>
+          <tr><th>行业</th><th>跌幅</th></tr>
+          <tr><td>医药商业</td><td class="down">-2.74%</td></tr><tr><td>煤炭开采加工</td><td class="down">-2.48%</td></tr><tr><td>中药</td><td class="down">-2.41%</td></tr><tr><td>银行</td><td class="down">-2.31%</td></tr><tr><td>种植业与林业</td><td class="down">-2.29%</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <details>
+      <summary style="cursor:pointer;color:#4fc3f7;margin:10px 0;">📊 涨跌分布详情</summary>
+      <table>
+        <tr><th>区间</th><th>行业数量</th><th>占比</th></tr>
+        <tr><td>-3%~-2%</td><td>7</td><td>7.8%</td></tr><tr><td>-2%~-1%</td><td>12</td><td>13.3%</td></tr><tr><td>-1%~0%</td><td>23</td><td>25.6%</td></tr><tr><td>0%~1%</td><td>14</td><td>15.6%</td></tr><tr><td>1%~2%</td><td>10</td><td>11.1%</td></tr><tr><td>2%~3%</td><td>10</td><td>11.1%</td></tr><tr><td>3%~999%</td><td>14</td><td>15.6%</td></tr>
+      </table>
+    </details>
+  </div>
+  <hr style="border-color:rgba(255,255,255,0.05);margin:20px 0;">
+  
+  <div id="day-3" style="scroll-margin-top:20px;">
+    <h3>📈 第3天 — 2026-07-01 <span class="up">上涨 +2.2576%</span></h3>
+
+    <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));">
+      <div class="stat-card">
+        <div class="label">平均涨跌</div>
+        <div class="value" style="font-size:1.4em;"><span class="up">+2.2576%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">中位数</div>
+        <div class="value" style="font-size:1.4em;"><span class="up">+2.4408%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">涨:跌:平</div>
+        <div class="value" style="font-size:1.2em;">82:8:0</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">涨占比</div>
+        <div class="value" style="font-size:1.4em;"><span class="up">91.1%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">最高/最低</div>
+        <div class="value" style="font-size:1.1em;"><span class="up">+7.09%</span> / <span class="down">-1.39%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">行业分化度</div>
+        <div class="value" style="font-size:1.3em;">8.48%</div>
+      </div>
+    </div>
+
+    <div class="insight success">
+      <strong>📌 分析：</strong> 普涨行情，91%的行业实现上涨，市场情绪积极。 当日表现显著强于历史均值(强+2.20%)。
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+      <div>
+        <h4>🔥 涨幅前5</h4>
+        <table>
+          <tr><th>行业</th><th>涨幅</th></tr>
+          <tr><td>保险</td><td class="up">+7.09%</td></tr><tr><td>养殖业</td><td class="up">+5.65%</td></tr><tr><td>化学制药</td><td class="up">+5.64%</td></tr><tr><td>教育</td><td class="up">+5.20%</td></tr><tr><td>农产品加工</td><td class="up">+4.97%</td></tr>
+        </table>
+      </div>
+      <div>
+        <h4>🧊 跌幅前5</h4>
+        <table>
+          <tr><th>行业</th><th>跌幅</th></tr>
+          <tr><td>其他电子</td><td class="down">-1.39%</td></tr><tr><td>元件</td><td class="down">-1.26%</td></tr><tr><td>其他电源设备</td><td class="down">-1.17%</td></tr><tr><td>非金属材料</td><td class="down">-1.14%</td></tr><tr><td>黑色家电</td><td class="down">-0.90%</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <details>
+      <summary style="cursor:pointer;color:#4fc3f7;margin:10px 0;">📊 涨跌分布详情</summary>
+      <table>
+        <tr><th>区间</th><th>行业数量</th><th>占比</th></tr>
+        <tr><td>-2%~-1%</td><td>4</td><td>4.4%</td></tr><tr><td>-1%~0%</td><td>4</td><td>4.4%</td></tr><tr><td>0%~1%</td><td>9</td><td>10.0%</td></tr><tr><td>1%~2%</td><td>20</td><td>22.2%</td></tr><tr><td>2%~3%</td><td>27</td><td>30.0%</td></tr><tr><td>3%~999%</td><td>26</td><td>28.9%</td></tr>
+      </table>
+    </details>
+  </div>
+  <hr style="border-color:rgba(255,255,255,0.05);margin:20px 0;">
+  
+  <div id="day-4" style="scroll-margin-top:20px;">
+    <h3>📉 第4天 — 2026-07-02 <span class="down">下跌 -0.5115%</span></h3>
+
+    <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));">
+      <div class="stat-card">
+        <div class="label">平均涨跌</div>
+        <div class="value" style="font-size:1.4em;"><span class="down">-0.5115%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">中位数</div>
+        <div class="value" style="font-size:1.4em;"><span class="down">-0.2380%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">涨:跌:平</div>
+        <div class="value" style="font-size:1.2em;">35:55:0</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">涨占比</div>
+        <div class="value" style="font-size:1.4em;"><span class="down">38.9%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">最高/最低</div>
+        <div class="value" style="font-size:1.1em;"><span class="up">+3.91%</span> / <span class="down">-5.82%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">行业分化度</div>
+        <div class="value" style="font-size:1.3em;">9.73%</div>
+      </div>
+    </div>
+
+    <div class="insight warning">
+      <strong>📌 分析：</strong> 行业分化显著，最高涨幅+3.91%与最低-5.82%差距达9.73%。 当日表现显著弱于历史均值(弱-0.57%)。
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+      <div>
+        <h4>🔥 涨幅前5</h4>
+        <table>
+          <tr><th>行业</th><th>涨幅</th></tr>
+          <tr><td>贵金属</td><td class="up">+3.91%</td></tr><tr><td>纺织制造</td><td class="up">+2.56%</td></tr><tr><td>工程机械</td><td class="up">+1.54%</td></tr><tr><td>中药</td><td class="up">+1.31%</td></tr><tr><td>美容护理</td><td class="up">+1.30%</td></tr>
+        </table>
+      </div>
+      <div>
+        <h4>🧊 跌幅前5</h4>
+        <table>
+          <tr><th>行业</th><th>跌幅</th></tr>
+          <tr><td>元件</td><td class="down">-5.82%</td></tr><tr><td>半导体</td><td class="down">-5.51%</td></tr><tr><td>通信设备</td><td class="down">-4.40%</td></tr><tr><td>其他电子</td><td class="down">-3.97%</td></tr><tr><td>电子化学品</td><td class="down">-3.95%</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <details>
+      <summary style="cursor:pointer;color:#4fc3f7;margin:10px 0;">📊 涨跌分布详情</summary>
+      <table>
+        <tr><th>区间</th><th>行业数量</th><th>占比</th></tr>
+        <tr><td>-999%~-3%</td><td>8</td><td>8.9%</td></tr><tr><td>-3%~-2%</td><td>6</td><td>6.7%</td></tr><tr><td>-2%~-1%</td><td>12</td><td>13.3%</td></tr><tr><td>-1%~0%</td><td>29</td><td>32.2%</td></tr><tr><td>0%~1%</td><td>22</td><td>24.4%</td></tr><tr><td>1%~2%</td><td>11</td><td>12.2%</td></tr><tr><td>2%~3%</td><td>1</td><td>1.1%</td></tr><tr><td>3%~999%</td><td>1</td><td>1.1%</td></tr>
+      </table>
+    </details>
+  </div>
+  <hr style="border-color:rgba(255,255,255,0.05);margin:20px 0;">
+  
+  <div id="day-5" style="scroll-margin-top:20px;">
+    <h3>📈 第5天 — 2026-07-03 <span class="up">上涨 +1.0349%</span></h3>
+
+    <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));">
+      <div class="stat-card">
+        <div class="label">平均涨跌</div>
+        <div class="value" style="font-size:1.4em;"><span class="up">+1.0349%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">中位数</div>
+        <div class="value" style="font-size:1.4em;"><span class="up">+1.0469%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">涨:跌:平</div>
+        <div class="value" style="font-size:1.2em;">74:16:0</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">涨占比</div>
+        <div class="value" style="font-size:1.4em;"><span class="up">82.2%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">最高/最低</div>
+        <div class="value" style="font-size:1.1em;"><span class="up">+6.17%</span> / <span class="down">-5.37%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">行业分化度</div>
+        <div class="value" style="font-size:1.3em;">11.54%</div>
+      </div>
+    </div>
+
+    <div class="insight success">
+      <strong>📌 分析：</strong> 普涨行情，82%的行业实现上涨，市场情绪积极。 当日表现显著强于历史均值(强+0.98%)。
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+      <div>
+        <h4>🔥 涨幅前5</h4>
+        <table>
+          <tr><th>行业</th><th>涨幅</th></tr>
+          <tr><td>贵金属</td><td class="up">+6.17%</td></tr><tr><td>电机</td><td class="up">+5.59%</td></tr><tr><td>军工装备</td><td class="up">+4.42%</td></tr><tr><td>汽车零部件</td><td class="up">+4.24%</td></tr><tr><td>自动化设备</td><td class="up">+3.84%</td></tr>
+        </table>
+      </div>
+      <div>
+        <h4>🧊 跌幅前5</h4>
+        <table>
+          <tr><th>行业</th><th>跌幅</th></tr>
+          <tr><td>电子化学品</td><td class="down">-5.37%</td></tr><tr><td>半导体</td><td class="down">-2.53%</td></tr><tr><td>小金属</td><td class="down">-2.00%</td></tr><tr><td>化学制品</td><td class="down">-1.52%</td></tr><tr><td>化学原料</td><td class="down">-1.44%</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <details>
+      <summary style="cursor:pointer;color:#4fc3f7;margin:10px 0;">📊 涨跌分布详情</summary>
+      <table>
+        <tr><th>区间</th><th>行业数量</th><th>占比</th></tr>
+        <tr><td>-999%~-3%</td><td>1</td><td>1.1%</td></tr><tr><td>-3%~-2%</td><td>2</td><td>2.2%</td></tr><tr><td>-2%~-1%</td><td>4</td><td>4.4%</td></tr><tr><td>-1%~0%</td><td>9</td><td>10.0%</td></tr><tr><td>0%~1%</td><td>26</td><td>28.9%</td></tr><tr><td>1%~2%</td><td>29</td><td>32.2%</td></tr><tr><td>2%~3%</td><td>12</td><td>13.3%</td></tr><tr><td>3%~999%</td><td>7</td><td>7.8%</td></tr>
+      </table>
+    </details>
+  </div>
+  <hr style="border-color:rgba(255,255,255,0.05);margin:20px 0;">
+  
+  <div id="day-6" style="scroll-margin-top:20px;">
+    <h3>📉 第6天 — 2026-07-06 <span class="down">下跌 -0.9442%</span></h3>
+
+    <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));">
+      <div class="stat-card">
+        <div class="label">平均涨跌</div>
+        <div class="value" style="font-size:1.4em;"><span class="down">-0.9442%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">中位数</div>
+        <div class="value" style="font-size:1.4em;"><span class="down">-0.7311%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">涨:跌:平</div>
+        <div class="value" style="font-size:1.2em;">26:64:0</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">涨占比</div>
+        <div class="value" style="font-size:1.4em;"><span class="down">28.9%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">最高/最低</div>
+        <div class="value" style="font-size:1.1em;"><span class="up">+2.98%</span> / <span class="down">-5.10%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">行业分化度</div>
+        <div class="value" style="font-size:1.3em;">8.08%</div>
+      </div>
+    </div>
+
+    <div class="insight danger">
+      <strong>📌 分析：</strong> 普跌行情，仅29%的行业上涨，市场情绪偏弱。 当日表现显著弱于历史均值(弱-1.00%)。
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+      <div>
+        <h4>🔥 涨幅前5</h4>
+        <table>
+          <tr><th>行业</th><th>涨幅</th></tr>
+          <tr><td>煤炭开采加工</td><td class="up">+2.98%</td></tr><tr><td>银行</td><td class="up">+2.31%</td></tr><tr><td>养殖业</td><td class="up">+1.76%</td></tr><tr><td>生物制品</td><td class="up">+1.41%</td></tr><tr><td>保险</td><td class="up">+1.21%</td></tr>
+        </table>
+      </div>
+      <div>
+        <h4>🧊 跌幅前5</h4>
+        <table>
+          <tr><th>行业</th><th>跌幅</th></tr>
+          <tr><td>金属新材料</td><td class="down">-5.10%</td></tr><tr><td>小金属</td><td class="down">-4.14%</td></tr><tr><td>元件</td><td class="down">-3.89%</td></tr><tr><td>光学光电子</td><td class="down">-3.62%</td></tr><tr><td>电机</td><td class="down">-3.51%</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <details>
+      <summary style="cursor:pointer;color:#4fc3f7;margin:10px 0;">📊 涨跌分布详情</summary>
+      <table>
+        <tr><th>区间</th><th>行业数量</th><th>占比</th></tr>
+        <tr><td>-999%~-3%</td><td>8</td><td>8.9%</td></tr><tr><td>-3%~-2%</td><td>17</td><td>18.9%</td></tr><tr><td>-2%~-1%</td><td>18</td><td>20.0%</td></tr><tr><td>-1%~0%</td><td>21</td><td>23.3%</td></tr><tr><td>0%~1%</td><td>17</td><td>18.9%</td></tr><tr><td>1%~2%</td><td>7</td><td>7.8%</td></tr><tr><td>2%~3%</td><td>2</td><td>2.2%</td></tr>
+      </table>
+    </details>
+  </div>
+  <hr style="border-color:rgba(255,255,255,0.05);margin:20px 0;">
+  
+  <div id="day-7" style="scroll-margin-top:20px;">
+    <h3>📉 第7天 — 2026-07-07 <span class="down">下跌 -2.6287%</span></h3>
+
+    <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));">
+      <div class="stat-card">
+        <div class="label">平均涨跌</div>
+        <div class="value" style="font-size:1.4em;"><span class="down">-2.6287%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">中位数</div>
+        <div class="value" style="font-size:1.4em;"><span class="down">-2.6934%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">涨:跌:平</div>
+        <div class="value" style="font-size:1.2em;">2:88:0</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">涨占比</div>
+        <div class="value" style="font-size:1.4em;"><span class="down">2.2%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">最高/最低</div>
+        <div class="value" style="font-size:1.1em;"><span class="up">+1.16%</span> / <span class="down">-4.78%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">行业分化度</div>
+        <div class="value" style="font-size:1.3em;">5.94%</div>
+      </div>
+    </div>
+
+    <div class="insight danger">
+      <strong>📌 分析：</strong> 普跌行情，仅2%的行业上涨，市场情绪偏弱。 当日表现显著弱于历史均值(弱-2.69%)。
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+      <div>
+        <h4>🔥 涨幅前5</h4>
+        <table>
+          <tr><th>行业</th><th>涨幅</th></tr>
+          <tr><td>游戏</td><td class="up">+1.16%</td></tr><tr><td>半导体</td><td class="up">+0.56%</td></tr><tr><td>银行</td><td class="up">-0.40%</td></tr><tr><td>影视院线</td><td class="up">-0.64%</td></tr><tr><td>工程机械</td><td class="up">-1.17%</td></tr>
+        </table>
+      </div>
+      <div>
+        <h4>🧊 跌幅前5</h4>
+        <table>
+          <tr><th>行业</th><th>跌幅</th></tr>
+          <tr><td>贵金属</td><td class="down">-4.78%</td></tr><tr><td>生物制品</td><td class="down">-4.28%</td></tr><tr><td>化学制药</td><td class="down">-4.17%</td></tr><tr><td>通信服务</td><td class="down">-4.10%</td></tr><tr><td>医疗服务</td><td class="down">-4.07%</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <details>
+      <summary style="cursor:pointer;color:#4fc3f7;margin:10px 0;">📊 涨跌分布详情</summary>
+      <table>
+        <tr><th>区间</th><th>行业数量</th><th>占比</th></tr>
+        <tr><td>-999%~-3%</td><td>33</td><td>36.7%</td></tr><tr><td>-3%~-2%</td><td>38</td><td>42.2%</td></tr><tr><td>-2%~-1%</td><td>15</td><td>16.7%</td></tr><tr><td>-1%~0%</td><td>2</td><td>2.2%</td></tr><tr><td>0%~1%</td><td>1</td><td>1.1%</td></tr><tr><td>1%~2%</td><td>1</td><td>1.1%</td></tr>
+      </table>
+    </details>
+  </div>
+  <hr style="border-color:rgba(255,255,255,0.05);margin:20px 0;">
+  
+  <div id="day-8" style="scroll-margin-top:20px;">
+    <h3>📉 第8天 — 2026-07-08 <span class="down">下跌 -1.3734%</span></h3>
+
+    <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));">
+      <div class="stat-card">
+        <div class="label">平均涨跌</div>
+        <div class="value" style="font-size:1.4em;"><span class="down">-1.3734%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">中位数</div>
+        <div class="value" style="font-size:1.4em;"><span class="down">-1.3434%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">涨:跌:平</div>
+        <div class="value" style="font-size:1.2em;">20:70:0</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">涨占比</div>
+        <div class="value" style="font-size:1.4em;"><span class="down">22.2%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">最高/最低</div>
+        <div class="value" style="font-size:1.1em;"><span class="up">+3.52%</span> / <span class="down">-6.55%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">行业分化度</div>
+        <div class="value" style="font-size:1.3em;">10.07%</div>
+      </div>
+    </div>
+
+    <div class="insight danger">
+      <strong>📌 分析：</strong> 普跌行情，仅22%的行业上涨，市场情绪偏弱。 当日表现显著弱于历史均值(弱-1.43%)。
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+      <div>
+        <h4>🔥 涨幅前5</h4>
+        <table>
+          <tr><th>行业</th><th>涨幅</th></tr>
+          <tr><td>油气开采及服务</td><td class="up">+3.52%</td></tr><tr><td>旅游及酒店</td><td class="up">+1.68%</td></tr><tr><td>IT服务</td><td class="up">+1.61%</td></tr><tr><td>软件开发</td><td class="up">+1.54%</td></tr><tr><td>计算机设备</td><td class="up">+1.21%</td></tr>
+        </table>
+      </div>
+      <div>
+        <h4>🧊 跌幅前5</h4>
+        <table>
+          <tr><th>行业</th><th>跌幅</th></tr>
+          <tr><td>能源金属</td><td class="down">-6.55%</td></tr><tr><td>非金属材料</td><td class="down">-5.71%</td></tr><tr><td>电池</td><td class="down">-5.32%</td></tr><tr><td>金属新材料</td><td class="down">-4.73%</td></tr><tr><td>小金属</td><td class="down">-4.71%</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <details>
+      <summary style="cursor:pointer;color:#4fc3f7;margin:10px 0;">📊 涨跌分布详情</summary>
+      <table>
+        <tr><th>区间</th><th>行业数量</th><th>占比</th></tr>
+        <tr><td>-999%~-3%</td><td>15</td><td>16.7%</td></tr><tr><td>-3%~-2%</td><td>13</td><td>14.4%</td></tr><tr><td>-2%~-1%</td><td>21</td><td>23.3%</td></tr><tr><td>-1%~0%</td><td>21</td><td>23.3%</td></tr><tr><td>0%~1%</td><td>14</td><td>15.6%</td></tr><tr><td>1%~2%</td><td>5</td><td>5.6%</td></tr><tr><td>3%~999%</td><td>1</td><td>1.1%</td></tr>
+      </table>
+    </details>
+  </div>
+  <hr style="border-color:rgba(255,255,255,0.05);margin:20px 0;">
+  
+  <div id="day-9" style="scroll-margin-top:20px;">
+    <h3>📈 第9天 — 2026-07-09 <span class="up">上涨 +0.2952%</span></h3>
+
+    <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));">
+      <div class="stat-card">
+        <div class="label">平均涨跌</div>
+        <div class="value" style="font-size:1.4em;"><span class="up">+0.2952%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">中位数</div>
+        <div class="value" style="font-size:1.4em;"><span class="up">+0.1016%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">涨:跌:平</div>
+        <div class="value" style="font-size:1.2em;">48:42:0</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">涨占比</div>
+        <div class="value" style="font-size:1.4em;"><span class="up">53.3%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">最高/最低</div>
+        <div class="value" style="font-size:1.1em;"><span class="up">+6.52%</span> / <span class="down">-2.57%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">行业分化度</div>
+        <div class="value" style="font-size:1.3em;">9.09%</div>
+      </div>
+    </div>
+
+    <div class="insight warning">
+      <strong>📌 分析：</strong> 行业分化显著，最高涨幅+6.52%与最低-2.57%差距达9.09%。 当日表现显著强于历史均值(强+0.24%)。
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+      <div>
+        <h4>🔥 涨幅前5</h4>
+        <table>
+          <tr><th>行业</th><th>涨幅</th></tr>
+          <tr><td>半导体</td><td class="up">+6.52%</td></tr><tr><td>电子化学品</td><td class="up">+4.75%</td></tr><tr><td>元件</td><td class="up">+4.39%</td></tr><tr><td>其他电子</td><td class="up">+3.48%</td></tr><tr><td>光学光电子</td><td class="up">+2.82%</td></tr>
+        </table>
+      </div>
+      <div>
+        <h4>🧊 跌幅前5</h4>
+        <table>
+          <tr><th>行业</th><th>跌幅</th></tr>
+          <tr><td>能源金属</td><td class="down">-2.57%</td></tr><tr><td>旅游及酒店</td><td class="down">-2.41%</td></tr><tr><td>煤炭开采加工</td><td class="down">-1.69%</td></tr><tr><td>机场航运</td><td class="down">-1.58%</td></tr><tr><td>钢铁</td><td class="down">-1.55%</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <details>
+      <summary style="cursor:pointer;color:#4fc3f7;margin:10px 0;">📊 涨跌分布详情</summary>
+      <table>
+        <tr><th>区间</th><th>行业数量</th><th>占比</th></tr>
+        <tr><td>-3%~-2%</td><td>2</td><td>2.2%</td></tr><tr><td>-2%~-1%</td><td>9</td><td>10.0%</td></tr><tr><td>-1%~0%</td><td>31</td><td>34.4%</td></tr><tr><td>0%~1%</td><td>30</td><td>33.3%</td></tr><tr><td>1%~2%</td><td>8</td><td>8.9%</td></tr><tr><td>2%~3%</td><td>6</td><td>6.7%</td></tr><tr><td>3%~999%</td><td>4</td><td>4.4%</td></tr>
+      </table>
+    </details>
+  </div>
+  <hr style="border-color:rgba(255,255,255,0.05);margin:20px 0;">
+  
+  <div id="day-10" style="scroll-margin-top:20px;">
+    <h3>📈 第10天 — 2026-07-10 <span class="up">上涨 +0.9846%</span></h3>
+
+    <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));">
+      <div class="stat-card">
+        <div class="label">平均涨跌</div>
+        <div class="value" style="font-size:1.4em;"><span class="up">+0.9846%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">中位数</div>
+        <div class="value" style="font-size:1.4em;"><span class="up">+1.2315%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">涨:跌:平</div>
+        <div class="value" style="font-size:1.2em;">76:14:0</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">涨占比</div>
+        <div class="value" style="font-size:1.4em;"><span class="up">84.4%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">最高/最低</div>
+        <div class="value" style="font-size:1.1em;"><span class="up">+5.59%</span> / <span class="down">-5.92%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">行业分化度</div>
+        <div class="value" style="font-size:1.3em;">11.51%</div>
+      </div>
+    </div>
+
+    <div class="insight success">
+      <strong>📌 分析：</strong> 普涨行情，84%的行业实现上涨，市场情绪积极。 当日表现显著强于历史均值(强+0.93%)。
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+      <div>
+        <h4>🔥 涨幅前5</h4>
+        <table>
+          <tr><th>行业</th><th>涨幅</th></tr>
+          <tr><td>医疗服务</td><td class="up">+5.59%</td></tr><tr><td>影视院线</td><td class="up">+3.94%</td></tr><tr><td>白酒</td><td class="up">+3.77%</td></tr><tr><td>军工装备</td><td class="up">+3.77%</td></tr><tr><td>生物制品</td><td class="up">+3.33%</td></tr>
+        </table>
+      </div>
+      <div>
+        <h4>🧊 跌幅前5</h4>
+        <table>
+          <tr><th>行业</th><th>跌幅</th></tr>
+          <tr><td>电子化学品</td><td class="down">-5.92%</td></tr><tr><td>半导体</td><td class="down">-5.28%</td></tr><tr><td>元件</td><td class="down">-3.76%</td></tr><tr><td>能源金属</td><td class="down">-3.16%</td></tr><tr><td>证券</td><td class="down">-1.86%</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <details>
+      <summary style="cursor:pointer;color:#4fc3f7;margin:10px 0;">📊 涨跌分布详情</summary>
+      <table>
+        <tr><th>区间</th><th>行业数量</th><th>占比</th></tr>
+        <tr><td>-999%~-3%</td><td>4</td><td>4.4%</td></tr><tr><td>-2%~-1%</td><td>4</td><td>4.4%</td></tr><tr><td>-1%~0%</td><td>6</td><td>6.7%</td></tr><tr><td>0%~1%</td><td>25</td><td>27.8%</td></tr><tr><td>1%~2%</td><td>33</td><td>36.7%</td></tr><tr><td>2%~3%</td><td>12</td><td>13.3%</td></tr><tr><td>3%~999%</td><td>6</td><td>6.7%</td></tr>
+      </table>
+    </details>
+  </div>
+  <hr style="border-color:rgba(255,255,255,0.05);margin:20px 0;">
+  
+  <div id="day-11" style="scroll-margin-top:20px;">
+    <h3>📉 第11天 — 2026-07-13 <span class="down">下跌 -3.7090%</span></h3>
+
+    <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));">
+      <div class="stat-card">
+        <div class="label">平均涨跌</div>
+        <div class="value" style="font-size:1.4em;"><span class="down">-3.7090%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">中位数</div>
+        <div class="value" style="font-size:1.4em;"><span class="down">-3.6059%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">涨:跌:平</div>
+        <div class="value" style="font-size:1.2em;">5:85:0</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">涨占比</div>
+        <div class="value" style="font-size:1.4em;"><span class="down">5.6%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">最高/最低</div>
+        <div class="value" style="font-size:1.1em;"><span class="up">+2.88%</span> / <span class="down">-8.67%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">行业分化度</div>
+        <div class="value" style="font-size:1.3em;">11.54%</div>
+      </div>
+    </div>
+
+    <div class="insight danger">
+      <strong>📌 分析：</strong> 普跌行情，仅6%的行业上涨，市场情绪偏弱。 当日表现显著弱于历史均值(弱-3.77%)。
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+      <div>
+        <h4>🔥 涨幅前5</h4>
+        <table>
+          <tr><th>行业</th><th>涨幅</th></tr>
+          <tr><td>中药</td><td class="up">+2.88%</td></tr><tr><td>银行</td><td class="up">+2.07%</td></tr><tr><td>油气开采及服务</td><td class="up">+0.71%</td></tr><tr><td>医药商业</td><td class="up">+0.50%</td></tr><tr><td>燃气</td><td class="up">+0.20%</td></tr>
+        </table>
+      </div>
+      <div>
+        <h4>🧊 跌幅前5</h4>
+        <table>
+          <tr><th>行业</th><th>跌幅</th></tr>
+          <tr><td>其他电子</td><td class="down">-8.67%</td></tr><tr><td>军工电子</td><td class="down">-8.48%</td></tr><tr><td>元件</td><td class="down">-8.25%</td></tr><tr><td>金属新材料</td><td class="down">-7.25%</td></tr><tr><td>军工装备</td><td class="down">-6.85%</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <details>
+      <summary style="cursor:pointer;color:#4fc3f7;margin:10px 0;">📊 涨跌分布详情</summary>
+      <table>
+        <tr><th>区间</th><th>行业数量</th><th>占比</th></tr>
+        <tr><td>-999%~-3%</td><td>61</td><td>67.8%</td></tr><tr><td>-3%~-2%</td><td>8</td><td>8.9%</td></tr><tr><td>-2%~-1%</td><td>8</td><td>8.9%</td></tr><tr><td>-1%~0%</td><td>8</td><td>8.9%</td></tr><tr><td>0%~1%</td><td>3</td><td>3.3%</td></tr><tr><td>2%~3%</td><td>2</td><td>2.2%</td></tr>
+      </table>
+    </details>
+  </div>
+  <hr style="border-color:rgba(255,255,255,0.05);margin:20px 0;">
+  
+  <div id="day-12" style="scroll-margin-top:20px;">
+    <h3>📈 第12天 — 2026-07-14 <span class="up">上涨 +1.7189%</span></h3>
+
+    <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));">
+      <div class="stat-card">
+        <div class="label">平均涨跌</div>
+        <div class="value" style="font-size:1.4em;"><span class="up">+1.7189%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">中位数</div>
+        <div class="value" style="font-size:1.4em;"><span class="up">+1.7944%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">涨:跌:平</div>
+        <div class="value" style="font-size:1.2em;">82:8:0</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">涨占比</div>
+        <div class="value" style="font-size:1.4em;"><span class="up">91.1%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">最高/最低</div>
+        <div class="value" style="font-size:1.1em;"><span class="up">+7.39%</span> / <span class="down">-1.92%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">行业分化度</div>
+        <div class="value" style="font-size:1.3em;">9.31%</div>
+      </div>
+    </div>
+
+    <div class="insight success">
+      <strong>📌 分析：</strong> 普涨行情，91%的行业实现上涨，市场情绪积极。 当日表现显著强于历史均值(强+1.66%)。
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+      <div>
+        <h4>🔥 涨幅前5</h4>
+        <table>
+          <tr><th>行业</th><th>涨幅</th></tr>
+          <tr><td>油气开采及服务</td><td class="up">+7.39%</td></tr><tr><td>元件</td><td class="up">+6.38%</td></tr><tr><td>医药商业</td><td class="up">+4.88%</td></tr><tr><td>工业金属</td><td class="up">+4.62%</td></tr><tr><td>煤炭开采加工</td><td class="up">+4.22%</td></tr>
+        </table>
+      </div>
+      <div>
+        <h4>🧊 跌幅前5</h4>
+        <table>
+          <tr><th>行业</th><th>跌幅</th></tr>
+          <tr><td>军工电子</td><td class="down">-1.92%</td></tr><tr><td>军工装备</td><td class="down">-1.58%</td></tr><tr><td>黑色家电</td><td class="down">-1.01%</td></tr><tr><td>通信服务</td><td class="down">-0.92%</td></tr><tr><td>游戏</td><td class="down">-0.73%</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <details>
+      <summary style="cursor:pointer;color:#4fc3f7;margin:10px 0;">📊 涨跌分布详情</summary>
+      <table>
+        <tr><th>区间</th><th>行业数量</th><th>占比</th></tr>
+        <tr><td>-2%~-1%</td><td>3</td><td>3.3%</td></tr><tr><td>-1%~0%</td><td>5</td><td>5.6%</td></tr><tr><td>0%~1%</td><td>14</td><td>15.6%</td></tr><tr><td>1%~2%</td><td>39</td><td>43.3%</td></tr><tr><td>2%~3%</td><td>21</td><td>23.3%</td></tr><tr><td>3%~999%</td><td>8</td><td>8.9%</td></tr>
+      </table>
+    </details>
+  </div>
+  <hr style="border-color:rgba(255,255,255,0.05);margin:20px 0;">
+  
+  <div id="day-13" style="scroll-margin-top:20px;">
+    <h3>📈 第13天 — 2026-07-15 <span class="up">上涨 +0.4400%</span></h3>
+
+    <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));">
+      <div class="stat-card">
+        <div class="label">平均涨跌</div>
+        <div class="value" style="font-size:1.4em;"><span class="up">+0.4400%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">中位数</div>
+        <div class="value" style="font-size:1.4em;"><span class="up">+0.7430%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">涨:跌:平</div>
+        <div class="value" style="font-size:1.2em;">56:34:0</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">涨占比</div>
+        <div class="value" style="font-size:1.4em;"><span class="up">62.2%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">最高/最低</div>
+        <div class="value" style="font-size:1.1em;"><span class="up">+5.51%</span> / <span class="down">-5.62%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">行业分化度</div>
+        <div class="value" style="font-size:1.3em;">11.13%</div>
+      </div>
+    </div>
+
+    <div class="insight warning">
+      <strong>📌 分析：</strong> 行业分化显著，最高涨幅+5.51%与最低-5.62%差距达11.13%。 当日表现显著强于历史均值(强+0.38%)。
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+      <div>
+        <h4>🔥 涨幅前5</h4>
+        <table>
+          <tr><th>行业</th><th>涨幅</th></tr>
+          <tr><td>医疗服务</td><td class="up">+5.51%</td></tr><tr><td>白酒</td><td class="up">+5.13%</td></tr><tr><td>影视院线</td><td class="up">+3.90%</td></tr><tr><td>化学制药</td><td class="up">+3.85%</td></tr><tr><td>游戏</td><td class="up">+3.78%</td></tr>
+        </table>
+      </div>
+      <div>
+        <h4>🧊 跌幅前5</h4>
+        <table>
+          <tr><th>行业</th><th>跌幅</th></tr>
+          <tr><td>半导体</td><td class="down">-5.62%</td></tr><tr><td>电子化学品</td><td class="down">-4.98%</td></tr><tr><td>非金属材料</td><td class="down">-4.31%</td></tr><tr><td>元件</td><td class="down">-4.26%</td></tr><tr><td>其他电子</td><td class="down">-4.02%</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <details>
+      <summary style="cursor:pointer;color:#4fc3f7;margin:10px 0;">📊 涨跌分布详情</summary>
+      <table>
+        <tr><th>区间</th><th>行业数量</th><th>占比</th></tr>
+        <tr><td>-999%~-3%</td><td>9</td><td>10.0%</td></tr><tr><td>-3%~-2%</td><td>2</td><td>2.2%</td></tr><tr><td>-2%~-1%</td><td>6</td><td>6.7%</td></tr><tr><td>-1%~0%</td><td>17</td><td>18.9%</td></tr><tr><td>0%~1%</td><td>19</td><td>21.1%</td></tr><tr><td>1%~2%</td><td>16</td><td>17.8%</td></tr><tr><td>2%~3%</td><td>13</td><td>14.4%</td></tr><tr><td>3%~999%</td><td>8</td><td>8.9%</td></tr>
+      </table>
+    </details>
+  </div>
+  <hr style="border-color:rgba(255,255,255,0.05);margin:20px 0;">
+  
+  <div id="day-14" style="scroll-margin-top:20px;">
+    <h3>📉 第14天 — 2026-07-16 <span class="down">下跌 -0.4825%</span></h3>
+
+    <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));">
+      <div class="stat-card">
+        <div class="label">平均涨跌</div>
+        <div class="value" style="font-size:1.4em;"><span class="down">-0.4825%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">中位数</div>
+        <div class="value" style="font-size:1.4em;"><span class="down">-0.4341%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">涨:跌:平</div>
+        <div class="value" style="font-size:1.2em;">35:55:0</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">涨占比</div>
+        <div class="value" style="font-size:1.4em;"><span class="down">38.9%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">最高/最低</div>
+        <div class="value" style="font-size:1.1em;"><span class="up">+4.96%</span> / <span class="down">-5.99%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">行业分化度</div>
+        <div class="value" style="font-size:1.3em;">10.95%</div>
+      </div>
+    </div>
+
+    <div class="insight warning">
+      <strong>📌 分析：</strong> 行业分化显著，最高涨幅+4.96%与最低-5.99%差距达10.95%。 当日表现显著弱于历史均值(弱-0.54%)。
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+      <div>
+        <h4>🔥 涨幅前5</h4>
+        <table>
+          <tr><th>行业</th><th>涨幅</th></tr>
+          <tr><td>影视院线</td><td class="up">+4.96%</td></tr><tr><td>文化传媒</td><td class="up">+2.10%</td></tr><tr><td>旅游及酒店</td><td class="up">+1.91%</td></tr><tr><td>医药商业</td><td class="up">+1.89%</td></tr><tr><td>医疗服务</td><td class="up">+1.83%</td></tr>
+        </table>
+      </div>
+      <div>
+        <h4>🧊 跌幅前5</h4>
+        <table>
+          <tr><th>行业</th><th>跌幅</th></tr>
+          <tr><td>电子化学品</td><td class="down">-5.99%</td></tr><tr><td>半导体</td><td class="down">-5.35%</td></tr><tr><td>非金属材料</td><td class="down">-3.21%</td></tr><tr><td>其他电子</td><td class="down">-3.13%</td></tr><tr><td>其他电源设备</td><td class="down">-2.95%</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <details>
+      <summary style="cursor:pointer;color:#4fc3f7;margin:10px 0;">📊 涨跌分布详情</summary>
+      <table>
+        <tr><th>区间</th><th>行业数量</th><th>占比</th></tr>
+        <tr><td>-999%~-3%</td><td>4</td><td>4.4%</td></tr><tr><td>-3%~-2%</td><td>6</td><td>6.7%</td></tr><tr><td>-2%~-1%</td><td>22</td><td>24.4%</td></tr><tr><td>-1%~0%</td><td>23</td><td>25.6%</td></tr><tr><td>0%~1%</td><td>23</td><td>25.6%</td></tr><tr><td>1%~2%</td><td>10</td><td>11.1%</td></tr><tr><td>2%~3%</td><td>1</td><td>1.1%</td></tr><tr><td>3%~999%</td><td>1</td><td>1.1%</td></tr>
+      </table>
+    </details>
+  </div>
+  <hr style="border-color:rgba(255,255,255,0.05);margin:20px 0;">
+  
+  <div id="day-15" style="scroll-margin-top:20px;">
+    <h3>📉 第15天 — 2026-07-17 <span class="down">下跌 -4.0780%</span></h3>
+
+    <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));">
+      <div class="stat-card">
+        <div class="label">平均涨跌</div>
+        <div class="value" style="font-size:1.4em;"><span class="down">-4.0780%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">中位数</div>
+        <div class="value" style="font-size:1.4em;"><span class="down">-3.9860%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">涨:跌:平</div>
+        <div class="value" style="font-size:1.2em;">2:88:0</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">涨占比</div>
+        <div class="value" style="font-size:1.4em;"><span class="down">2.2%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">最高/最低</div>
+        <div class="value" style="font-size:1.1em;"><span class="up">+1.25%</span> / <span class="down">-9.83%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">行业分化度</div>
+        <div class="value" style="font-size:1.3em;">11.08%</div>
+      </div>
+    </div>
+
+    <div class="insight danger">
+      <strong>📌 分析：</strong> 普跌行情，仅2%的行业上涨，市场情绪偏弱。 当日表现显著弱于历史均值(弱-4.14%)。
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+      <div>
+        <h4>🔥 涨幅前5</h4>
+        <table>
+          <tr><th>行业</th><th>涨幅</th></tr>
+          <tr><td>电力</td><td class="up">+1.25%</td></tr><tr><td>银行</td><td class="up">+0.40%</td></tr><tr><td>港口航运</td><td class="up">-0.40%</td></tr><tr><td>油气开采及服务</td><td class="up">-0.45%</td></tr><tr><td>公路铁路运输</td><td class="up">-0.58%</td></tr>
+        </table>
+      </div>
+      <div>
+        <h4>🧊 跌幅前5</h4>
+        <table>
+          <tr><th>行业</th><th>跌幅</th></tr>
+          <tr><td>半导体</td><td class="down">-9.83%</td></tr><tr><td>元件</td><td class="down">-8.76%</td></tr><tr><td>医疗服务</td><td class="down">-8.38%</td></tr><tr><td>其他电子</td><td class="down">-8.07%</td></tr><tr><td>电子化学品</td><td class="down">-7.90%</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <details>
+      <summary style="cursor:pointer;color:#4fc3f7;margin:10px 0;">📊 涨跌分布详情</summary>
+      <table>
+        <tr><th>区间</th><th>行业数量</th><th>占比</th></tr>
+        <tr><td>-999%~-3%</td><td>68</td><td>75.6%</td></tr><tr><td>-3%~-2%</td><td>11</td><td>12.2%</td></tr><tr><td>-2%~-1%</td><td>4</td><td>4.4%</td></tr><tr><td>-1%~0%</td><td>5</td><td>5.6%</td></tr><tr><td>0%~1%</td><td>1</td><td>1.1%</td></tr><tr><td>1%~2%</td><td>1</td><td>1.1%</td></tr>
+      </table>
+    </details>
+  </div>
+  <hr style="border-color:rgba(255,255,255,0.05);margin:20px 0;">
+  
+  <div id="day-16" style="scroll-margin-top:20px;">
+    <h3>📉 第16天 — 2026-07-20 <span class="down">下跌 -1.8429%</span></h3>
+
+    <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));">
+      <div class="stat-card">
+        <div class="label">平均涨跌</div>
+        <div class="value" style="font-size:1.4em;"><span class="down">-1.8429%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">中位数</div>
+        <div class="value" style="font-size:1.4em;"><span class="down">-1.8046%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">涨:跌:平</div>
+        <div class="value" style="font-size:1.2em;">19:71:0</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">涨占比</div>
+        <div class="value" style="font-size:1.4em;"><span class="down">21.1%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">最高/最低</div>
+        <div class="value" style="font-size:1.1em;"><span class="up">+7.14%</span> / <span class="down">-10.64%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">行业分化度</div>
+        <div class="value" style="font-size:1.3em;">17.78%</div>
+      </div>
+    </div>
+
+    <div class="insight danger">
+      <strong>📌 分析：</strong> 普跌行情，仅21%的行业上涨，市场情绪偏弱。 当日表现显著弱于历史均值(弱-1.90%)。
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+      <div>
+        <h4>🔥 涨幅前5</h4>
+        <table>
+          <tr><th>行业</th><th>涨幅</th></tr>
+          <tr><td>油气开采及服务</td><td class="up">+7.14%</td></tr><tr><td>煤炭开采加工</td><td class="up">+5.30%</td></tr><tr><td>电力</td><td class="up">+4.80%</td></tr><tr><td>保险</td><td class="up">+4.51%</td></tr><tr><td>白酒</td><td class="up">+3.79%</td></tr>
+        </table>
+      </div>
+      <div>
+        <h4>🧊 跌幅前5</h4>
+        <table>
+          <tr><th>行业</th><th>跌幅</th></tr>
+          <tr><td>电子化学品</td><td class="down">-10.64%</td></tr><tr><td>元件</td><td class="down">-8.50%</td></tr><tr><td>塑料制品</td><td class="down">-6.86%</td></tr><tr><td>能源金属</td><td class="down">-6.60%</td></tr><tr><td>非金属材料</td><td class="down">-6.43%</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <details>
+      <summary style="cursor:pointer;color:#4fc3f7;margin:10px 0;">📊 涨跌分布详情</summary>
+      <table>
+        <tr><th>区间</th><th>行业数量</th><th>占比</th></tr>
+        <tr><td>-999%~-3%</td><td>28</td><td>31.1%</td></tr><tr><td>-3%~-2%</td><td>12</td><td>13.3%</td></tr><tr><td>-2%~-1%</td><td>16</td><td>17.8%</td></tr><tr><td>-1%~0%</td><td>15</td><td>16.7%</td></tr><tr><td>0%~1%</td><td>10</td><td>11.1%</td></tr><tr><td>1%~2%</td><td>3</td><td>3.3%</td></tr><tr><td>2%~3%</td><td>1</td><td>1.1%</td></tr><tr><td>3%~999%</td><td>5</td><td>5.6%</td></tr>
+      </table>
+    </details>
+  </div>
+  <hr style="border-color:rgba(255,255,255,0.05);margin:20px 0;">
+  
+  <div id="day-17" style="scroll-margin-top:20px;">
+    <h3>📈 第17天 — 2026-07-21 <span class="up">上涨 +1.0477%</span></h3>
+
+    <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));">
+      <div class="stat-card">
+        <div class="label">平均涨跌</div>
+        <div class="value" style="font-size:1.4em;"><span class="up">+1.0477%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">中位数</div>
+        <div class="value" style="font-size:1.4em;"><span class="up">+0.4325%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">涨:跌:平</div>
+        <div class="value" style="font-size:1.2em;">52:38:0</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">涨占比</div>
+        <div class="value" style="font-size:1.4em;"><span class="up">57.8%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">最高/最低</div>
+        <div class="value" style="font-size:1.1em;"><span class="up">+9.83%</span> / <span class="down">-3.84%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">行业分化度</div>
+        <div class="value" style="font-size:1.3em;">13.66%</div>
+      </div>
+    </div>
+
+    <div class="insight warning">
+      <strong>📌 分析：</strong> 行业分化显著，最高涨幅+9.83%与最低-3.84%差距达13.66%。 当日表现显著强于历史均值(强+0.99%)。
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+      <div>
+        <h4>🔥 涨幅前5</h4>
+        <table>
+          <tr><th>行业</th><th>涨幅</th></tr>
+          <tr><td>半导体</td><td class="up">+9.83%</td></tr><tr><td>电子化学品</td><td class="up">+8.92%</td></tr><tr><td>元件</td><td class="up">+7.10%</td></tr><tr><td>贵金属</td><td class="up">+6.94%</td></tr><tr><td>其他电子</td><td class="up">+6.78%</td></tr>
+        </table>
+      </div>
+      <div>
+        <h4>🧊 跌幅前5</h4>
+        <table>
+          <tr><th>行业</th><th>跌幅</th></tr>
+          <tr><td>油气开采及服务</td><td class="down">-3.84%</td></tr><tr><td>厨卫电器</td><td class="down">-2.52%</td></tr><tr><td>医药商业</td><td class="down">-2.40%</td></tr><tr><td>石油加工贸易</td><td class="down">-2.05%</td></tr><tr><td>煤炭开采加工</td><td class="down">-1.94%</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <details>
+      <summary style="cursor:pointer;color:#4fc3f7;margin:10px 0;">📊 涨跌分布详情</summary>
+      <table>
+        <tr><th>区间</th><th>行业数量</th><th>占比</th></tr>
+        <tr><td>-999%~-3%</td><td>1</td><td>1.1%</td></tr><tr><td>-3%~-2%</td><td>3</td><td>3.3%</td></tr><tr><td>-2%~-1%</td><td>19</td><td>21.1%</td></tr><tr><td>-1%~0%</td><td>15</td><td>16.7%</td></tr><tr><td>0%~1%</td><td>12</td><td>13.3%</td></tr><tr><td>1%~2%</td><td>15</td><td>16.7%</td></tr><tr><td>2%~3%</td><td>10</td><td>11.1%</td></tr><tr><td>3%~999%</td><td>15</td><td>16.7%</td></tr>
+      </table>
+    </details>
+  </div>
+  <hr style="border-color:rgba(255,255,255,0.05);margin:20px 0;">
+  
+  <div id="day-18" style="scroll-margin-top:20px;">
+    <h3>📉 第18天 — 2026-07-22 <span class="down">下跌 -0.6108%</span></h3>
+
+    <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));">
+      <div class="stat-card">
+        <div class="label">平均涨跌</div>
+        <div class="value" style="font-size:1.4em;"><span class="down">-0.6108%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">中位数</div>
+        <div class="value" style="font-size:1.4em;"><span class="down">-0.8967%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">涨:跌:平</div>
+        <div class="value" style="font-size:1.2em;">25:65:0</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">涨占比</div>
+        <div class="value" style="font-size:1.4em;"><span class="down">27.8%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">最高/最低</div>
+        <div class="value" style="font-size:1.1em;"><span class="up">+5.70%</span> / <span class="down">-3.32%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">行业分化度</div>
+        <div class="value" style="font-size:1.3em;">9.02%</div>
+      </div>
+    </div>
+
+    <div class="insight danger">
+      <strong>📌 分析：</strong> 普跌行情，仅28%的行业上涨，市场情绪偏弱。 当日表现显著弱于历史均值(弱-0.67%)。
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+      <div>
+        <h4>🔥 涨幅前5</h4>
+        <table>
+          <tr><th>行业</th><th>涨幅</th></tr>
+          <tr><td>贵金属</td><td class="up">+5.70%</td></tr><tr><td>油气开采及服务</td><td class="up">+4.03%</td></tr><tr><td>煤炭开采加工</td><td class="up">+3.17%</td></tr><tr><td>电力</td><td class="up">+2.25%</td></tr><tr><td>保险</td><td class="up">+2.11%</td></tr>
+        </table>
+      </div>
+      <div>
+        <h4>🧊 跌幅前5</h4>
+        <table>
+          <tr><th>行业</th><th>跌幅</th></tr>
+          <tr><td>游戏</td><td class="down">-3.32%</td></tr><tr><td>电子化学品</td><td class="down">-2.89%</td></tr><tr><td>电池</td><td class="down">-2.75%</td></tr><tr><td>自动化设备</td><td class="down">-2.71%</td></tr><tr><td>光学光电子</td><td class="down">-2.57%</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <details>
+      <summary style="cursor:pointer;color:#4fc3f7;margin:10px 0;">📊 涨跌分布详情</summary>
+      <table>
+        <tr><th>区间</th><th>行业数量</th><th>占比</th></tr>
+        <tr><td>-999%~-3%</td><td>1</td><td>1.1%</td></tr><tr><td>-3%~-2%</td><td>9</td><td>10.0%</td></tr><tr><td>-2%~-1%</td><td>30</td><td>33.3%</td></tr><tr><td>-1%~0%</td><td>25</td><td>27.8%</td></tr><tr><td>0%~1%</td><td>14</td><td>15.6%</td></tr><tr><td>1%~2%</td><td>6</td><td>6.7%</td></tr><tr><td>2%~3%</td><td>2</td><td>2.2%</td></tr><tr><td>3%~999%</td><td>3</td><td>3.3%</td></tr>
+      </table>
+    </details>
+  </div>
+  <hr style="border-color:rgba(255,255,255,0.05);margin:20px 0;">
+  
+  <div id="day-19" style="scroll-margin-top:20px;">
+    <h3>📈 第19天 — 2026-07-23 <span class="up">上涨 +1.9852%</span></h3>
+
+    <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));">
+      <div class="stat-card">
+        <div class="label">平均涨跌</div>
+        <div class="value" style="font-size:1.4em;"><span class="up">+1.9852%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">中位数</div>
+        <div class="value" style="font-size:1.4em;"><span class="up">+1.9871%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">涨:跌:平</div>
+        <div class="value" style="font-size:1.2em;">84:6:0</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">涨占比</div>
+        <div class="value" style="font-size:1.4em;"><span class="up">93.3%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">最高/最低</div>
+        <div class="value" style="font-size:1.1em;"><span class="up">+6.65%</span> / <span class="down">-3.24%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">行业分化度</div>
+        <div class="value" style="font-size:1.3em;">9.89%</div>
+      </div>
+    </div>
+
+    <div class="insight success">
+      <strong>📌 分析：</strong> 普涨行情，93%的行业实现上涨，市场情绪积极。 当日表现显著强于历史均值(强+1.93%)。
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+      <div>
+        <h4>🔥 涨幅前5</h4>
+        <table>
+          <tr><th>行业</th><th>涨幅</th></tr>
+          <tr><td>电网设备</td><td class="up">+6.65%</td></tr><tr><td>能源金属</td><td class="up">+6.53%</td></tr><tr><td>油气开采及服务</td><td class="up">+4.35%</td></tr><tr><td>电池</td><td class="up">+4.22%</td></tr><tr><td>工业金属</td><td class="up">+4.21%</td></tr>
+        </table>
+      </div>
+      <div>
+        <h4>🧊 跌幅前5</h4>
+        <table>
+          <tr><th>行业</th><th>跌幅</th></tr>
+          <tr><td>半导体</td><td class="down">-3.24%</td></tr><tr><td>电子化学品</td><td class="down">-1.29%</td></tr><tr><td>白酒</td><td class="down">-1.17%</td></tr><tr><td>生物制品</td><td class="down">-0.26%</td></tr><tr><td>医疗服务</td><td class="down">-0.03%</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <details>
+      <summary style="cursor:pointer;color:#4fc3f7;margin:10px 0;">📊 涨跌分布详情</summary>
+      <table>
+        <tr><th>区间</th><th>行业数量</th><th>占比</th></tr>
+        <tr><td>-999%~-3%</td><td>1</td><td>1.1%</td></tr><tr><td>-2%~-1%</td><td>2</td><td>2.2%</td></tr><tr><td>-1%~0%</td><td>3</td><td>3.3%</td></tr><tr><td>0%~1%</td><td>14</td><td>15.6%</td></tr><tr><td>1%~2%</td><td>26</td><td>28.9%</td></tr><tr><td>2%~3%</td><td>24</td><td>26.7%</td></tr><tr><td>3%~999%</td><td>20</td><td>22.2%</td></tr>
+      </table>
+    </details>
+  </div>
+  <hr style="border-color:rgba(255,255,255,0.05);margin:20px 0;">
+  
+  <div id="day-20" style="scroll-margin-top:20px;">
+    <h3>📉 第20天 — 2026-07-24 <span class="down">下跌 -2.7733%</span></h3>
+
+    <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));">
+      <div class="stat-card">
+        <div class="label">平均涨跌</div>
+        <div class="value" style="font-size:1.4em;"><span class="down">-2.7733%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">中位数</div>
+        <div class="value" style="font-size:1.4em;"><span class="down">-2.7526%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">涨:跌:平</div>
+        <div class="value" style="font-size:1.2em;">0:90:0</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">涨占比</div>
+        <div class="value" style="font-size:1.4em;"><span class="down">0.0%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">最高/最低</div>
+        <div class="value" style="font-size:1.1em;"><span class="up">-0.10%</span> / <span class="down">-6.01%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="label">行业分化度</div>
+        <div class="value" style="font-size:1.3em;">5.92%</div>
+      </div>
+    </div>
+
+    <div class="insight danger">
+      <strong>📌 分析：</strong> 普跌行情，仅0%的行业上涨，市场情绪偏弱。 当日表现显著弱于历史均值(弱-2.83%)。
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+      <div>
+        <h4>🔥 涨幅前5</h4>
+        <table>
+          <tr><th>行业</th><th>涨幅</th></tr>
+          <tr><td>半导体</td><td class="up">-0.10%</td></tr><tr><td>银行</td><td class="up">-0.24%</td></tr><tr><td>汽车服务及其他</td><td class="up">-0.82%</td></tr><tr><td>军工装备</td><td class="up">-0.84%</td></tr><tr><td>电子化学品</td><td class="up">-1.16%</td></tr>
+        </table>
+      </div>
+      <div>
+        <h4>🧊 跌幅前5</h4>
+        <table>
+          <tr><th>行业</th><th>跌幅</th></tr>
+          <tr><td>贵金属</td><td class="down">-6.01%</td></tr><tr><td>电力</td><td class="down">-4.92%</td></tr><tr><td>工业金属</td><td class="down">-4.80%</td></tr><tr><td>能源金属</td><td class="down">-4.53%</td></tr><tr><td>小金属</td><td class="down">-4.50%</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <details>
+      <summary style="cursor:pointer;color:#4fc3f7;margin:10px 0;">📊 涨跌分布详情</summary>
+      <table>
+        <tr><th>区间</th><th>行业数量</th><th>占比</th></tr>
+        <tr><td>-999%~-3%</td><td>36</td><td>40.0%</td></tr><tr><td>-3%~-2%</td><td>37</td><td>41.1%</td></tr><tr><td>-2%~-1%</td><td>13</td><td>14.4%</td></tr><tr><td>-1%~0%</td><td>4</td><td>4.4%</td></tr>
+      </table>
+    </details>
+  </div>
+  <hr style="border-color:rgba(255,255,255,0.05);margin:20px 0;">
+  
+<div class="section">
+  <h2>🌊 市场情绪与波动分析</h2>
+
+  <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));">
+    <div class="stat-card">
+      <div class="label">20日平均波动率</div>
+      <div class="value" style="font-size:1.3em;">1.7551%</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">日均成交额(万元)</div>
+      <div class="value" style="font-size:1.1em;">320亿</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">日均成交量(万股)</div>
+      <div class="value" style="font-size:1.1em;">15亿</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">历史(11月)日均涨跌</div>
+      <div class="value">+0.0591%</div>
+    </div>
+  </div>
+
+  <div class="insight">
+    <strong>💡 整体判断：</strong> 最近20天市场整体
+    <span class="down">偏弱</span>
+    ，累计涨跌-8.44%。日均波动率1.755%，行业间分化
+    较大
+    。上涨天数10/20，下跌天数10/20。
+  </div>
+</div>
+
+<div class="footer">
+  <p>报告自动生成 | 数据来源: 行业指数日度数据 | 分析区间: 2026-06-29 → 2026-07-24</p>
+  <p>报告中包含 90 个行业，基于 265 个交易日数据</p>
+</div>
+</div>
+</body>
+</html>

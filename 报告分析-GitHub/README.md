@@ -2,75 +2,95 @@
 
 基于 **90 个中信行业指数** 的日度行情与估值数据（`Sheet1.csv`，2025-06-25 → 2026-07-24）进行的行业走势分析项目，产出 **HTML 交互报告、Markdown 摘要、PDF 报告** 三类成果。
 
+## 🚀 三分钟上手（给第一次拿到项目的人）
+
+**Windows 用户**：直接双击项目根目录的 **`start.bat`**，按菜单选数字即可。
+
+**命令行方式**（三步）：
+
+```bash
+# ① 安装依赖（只需一次）
+pip install -r requirements.txt
+
+# ② 配置 API Key（只用 AI 功能时需要；纯规则版可跳过）
+copy .env.example .env     # Windows
+# cp .env.example .env     # Mac / Linux
+# 然后用记事本打开 .env，填入 DEEPSEEK_API_KEY=你的key
+
+# ③ 运行！例如规则版分析：
+python src/main.py rule
+
+# 其他程序：agent（AI自动）/ interactive（AI+人工）/ stats（项目统计）/ file（文件报告）
+python src/main.py agent
+```
+
+> 💡 不需要 AI 的功能（规则版）无需任何 Key 和网络；AI 功能会询问你选哪个模型（DeepSeek/OpenAI/本地 Ollama）。
+
 ## 📁 项目结构
 
 ```
-行业指数分析/
-├── data/
-│   └── raw/
-│       └── Sheet1.csv          # 原始数据（90 个行业指数日线，GBK 编码）
+报告分析/
+├── data/raw/Sheet1.csv         # 原始数据（90 个行业指数日线，GBK 编码）
 ├── src/
-│   ├── analysis.py             # 核心分析：20 日逐日分析 + 龙虎榜 + 板块轮动，
-│   │                           #   生成 HTML 交互报告 和 Markdown 摘要
-│   ├── report_to_pdf.py        # 生成 PDF 报告（含 plotly 图表）
-│   ├── run_agent_analysis.py   # 🤖 Agent 分析入口（LangChain + DeepSeek）
-│   ├── run_interactive_analysis.py  # 🤝 交互式人工分析入口（LangGraph HITL）
-│   ├── run_project_report.py   # 📊 代码项目统计报告生成器
-│   └── project_stats/          # 项目统计模块
-│       ├── scanner.py          #   目录扫描、忽略规则、目录树
-│       ├── stats.py            #   行数/语言/依赖/TODO 统计
-│       └── report.py           #   报告组装 + 可选 LLM 点评
-│   └── agent/                  # Agent 分析模块
-│       ├── data_loader.py      #   数据加载（GBK/千分位/缺失值统一处理）
-│       ├── tools.py            #   查询工具集（市场/行业/估值/报告写入）
-│       └── agent.py            #   Agent 构建（DeepSeek + 系统提示词）
-│   └── interactive/            # 人工协作模块（Human-in-the-loop）
-│       ├── workflow.py         #   LangGraph 流程图（5 节点 + 2 个 interrupt）
-│       └── cli.py              #   暂停/恢复主循环（Command(resume)）
-├── output/                     # 全部产出物（脚本自动写入，可重新生成）
-│   ├── 行业指数分析报告.html    # HTML 交互报告（带图表）
-│   ├── 行业指数分析摘要.md      # Markdown 摘要
-│   ├── 行业指数分析报告.pdf     # PDF 报告
-│   └── agent/                  # Agent / 交互版生成的报告
-│       ├── 行业指数分析报告_Agent.md
-│       └── 行业指数分析报告_交互版.md
-├── docs/
-│   ├── 设计文档.md              # 📐 项目设计文档（架构/模块/接口/决策）
-│   └── 数据字典.md              # 字段说明、数据质量说明
+│   ├── main.py                 # 🎯 统一入口：python src/main.py <程序> [参数]
+│   ├── core/                   # 🧩 共享核心层（规则/解耦/复用）
+│   │   ├── config.py           #   参数集中管理（路径/模型/输出配置）
+│   │   ├── llm.py              #   LLM 工厂（DeepSeek/OpenAI/Ollama 可选）
+│   │   ├── data_loader.py      #   数据加载（全局唯一数据入口）
+│   │   ├── charts.py           #   图表生成（AI 报告配套图）
+│   │   ├── report_writer.py    #   报告输出（格式选择/MD→PDF/图表附录）
+│   │   └── utils.py            #   通用小工具
+│   └── programs/               # 📦 五个独立程序（各自带 README 说明）
+│       ├── rule_analysis/      #   ① 规则版分析（HTML+MD，不用 AI）
+│       ├── agent_analysis/     #   ② AI 自动分析（含图表）
+│       ├── interactive_analysis/ # ③ AI+人工协作分析（含图表）
+│       ├── project_stats/      #   ④ 代码项目统计报告
+│       └── file_report/        #   ⑤ 任意文件专属报告
+├── output/                     # 全部产出物（可重新生成）
+│   ├── 行业指数分析报告.html / .md / .pdf   # 规则版
+│   ├── agent/                  # AI 报告（.md/.pdf + charts/ 图表）
+│   ├── project_reports/        # 项目统计报告
+│   └── file_reports/           # 文件专属报告
+├── docs/                       # 设计文档 + 数据字典
 ├── .env.example                # API Key 配置模板（复制为 .env 使用）
-├── requirements.txt            # Python 依赖
+├── requirements.txt
 └── .gitignore
 ```
 
 ## 🚀 快速开始
 
 ```bash
-# 1. 安装依赖
+# 0. 安装依赖
 pip install -r requirements.txt
+# 首次使用：复制 .env.example 为 .env，填入所选模型的 API Key
 
-# 2. 生成 HTML 报告 + Markdown 摘要（规则版）
-python src/analysis.py
+# 🎯 全部用统一入口（不记得子程序路径也没关系）：
+python src/main.py rule                  # ① 规则版（HTML+MD，不用 AI）
+python src/main.py agent                 # ② AI 自动分析（含图表）
+python src/main.py interactive           # ③ AI+人工协作（含图表）
+python src/main.py stats <项目路径>       # ④ 代码项目统计报告
+python src/main.py file <文件路径>        # ⑤ 任意文件专属报告
 
-# 3. 生成 PDF 报告（需要 Windows 中文字体 msyh.ttc）
-python src/report_to_pdf.py
+# 通用参数：
+#   --model deepseek|openai|ollama  指定 AI 模型（不指定则运行时询问）
+#   --no-llm                        跳过 AI（仅 stats/file 有效）
+#   --pdf                           直接输出 PDF（不询问格式）
 
-# 4. 🤖 Agent 智能分析（LangChain + DeepSeek）
-#    首次使用：复制 .env.example 为 .env，填入 DEEPSEEK_API_KEY
-python src/run_agent_analysis.py
-
-# 5. 🤝 交互式人工分析（LangGraph Human-in-the-loop）
-#    流程中两处暂停等待人工输入：① 指定重点行业 ② 审阅报告草稿
-python src/run_interactive_analysis.py
-
-# 6. 📊 代码项目统计报告（给它一份代码项目，生成统计报告）
-python src/run_project_report.py <项目路径>        # 如: python src/run_project_report.py .
-python src/run_project_report.py <项目路径> --no-llm  # 纯统计，不调 LLM
-
-# 7. 📄 任意文件专属报告（给它随便一个文件，生成专属报告）
-python src/run_file_report.py <文件路径>           # 如: python src/run_file_report.py 某数据.csv
-python src/run_file_report.py <文件路径> --no-llm  # 纯统计，不调 LLM
-# 支持: CSV / Excel / 文本 / Word(docx) / PDF，其他类型给基本信息报告
+# 也可以单独运行某个程序：
+python src/programs/agent_analysis/main.py
 ```
+
+**模型选择**：运行 AI 相关程序时会询问：
+
+```
+请选择 AI 模型：
+  1. DeepSeek（国内直连，推荐）（默认）
+  2. OpenAI（需科学上网）
+  3. 本地 Ollama（免费，需先运行 ollama serve）
+输入序号或直接回车 >
+```
+
+回车默认 DeepSeek；每个模型在 `.env` 中配置对应 Key（`DEEPSEEK_API_KEY` / `OPENAI_API_KEY`），Ollama 无需 Key。
 
 > 💡 **报告格式选择**：第 3~6 个入口在生成报告时会询问"要 md 还是 pdf？"，直接回车默认生成 md 文件，输入 `pdf` 则额外生成 PDF 版（`src/report_utils.py` 负责转换，支持中文）。
 
